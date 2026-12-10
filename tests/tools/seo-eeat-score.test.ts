@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import seoEeatScore from "@/tools/seo-eeat-score";
-import { serve } from "../helpers/serve";
+import { serve } from "@tests/helpers/serve";
 import { resetAllSingleFlightCaches } from "@/lib/single-flight";
 
 /**

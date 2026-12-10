@@ -5,13 +5,13 @@
 
 import type { CheerioAPI } from "cheerio";
 import { tally, notScored, type Scorable, type ScoreStatus } from "./scored-checks";
-import type { ReadableDocument } from "../visible-text";
-import { countWords } from "../text-analyzer";
-import { escapeRegExp } from "../escape-regexp";
+import type { ReadableDocument } from "@/lib/visible-text";
+import { countWords } from "@/lib/text-analyzer";
+import { escapeRegExp } from "@/lib/escape-regexp";
 import { isUnauthoredPage, isUndatedPage, type PageKind } from "./page-identity";
 import type { ParsedPage } from "./parsed-page";
 import { findPageAuthor, type PageAuthor } from "./json-ld-graph";
-import type { TrustPageFinding, TrustPageKind } from "../site-trust-pages";
+import type { TrustPageFinding, TrustPageKind } from "@/lib/site-trust-pages";
 
 /**
  * The signal names that something outside this file matches on.

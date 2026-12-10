@@ -5,10 +5,10 @@
  * return deterministic results, making them straightforward to unit-test.
  */
 
-import { readOptionalConfig } from "../required-config";
-import { ANSWER_ENGINE_CRAWLERS } from "../ai-crawlers";
-import { hasLocalizedLink } from "../localized-page-detection";
-import type { TrustPageFinding } from "../site-trust-pages";
+import { readOptionalConfig } from "@/lib/required-config";
+import { ANSWER_ENGINE_CRAWLERS } from "@/lib/ai-crawlers";
+import { hasLocalizedLink } from "@/lib/localized-page-detection";
+import type { TrustPageFinding } from "@/lib/site-trust-pages";
 import { tally, notScored, type Scorable } from "./scored-checks";
 import { findNodeInAll } from "./json-ld-graph";
 import { isUndatedPage, type PageKind } from "./page-identity";

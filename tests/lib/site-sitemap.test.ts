@@ -11,7 +11,7 @@ import {
 import { fakeGoogleReader } from "@/lib/google/fake-reader";
 import { UpstreamApiError } from "@/lib/upstream-api-error";
 import { resetAllSingleFlightCaches } from "@/lib/single-flight";
-import { restoreFetch, serve } from "../helpers/serve";
+import { restoreFetch, serve } from "@tests/helpers/serve";
 
 /**
  * The one sitemap reader.

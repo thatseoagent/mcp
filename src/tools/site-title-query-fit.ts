@@ -1,16 +1,16 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { toolText } from "../lib/tool-result";
-import { fetchRows, gscWindowSchema } from "../lib/google/gsc-tool-shape";
-import { DEFAULT_QUICK_WINS, keyOf, positionOf } from "../lib/google/gsc-analysis";
-import type { GoogleReader, SearchAnalyticsRow } from "../lib/google/reader";
-import { busiest, readPages } from "../lib/google/busiest-pages";
-import { visibleTexts } from "../lib/visible-text";
-import { coverage, tokeniserFor, words, SUPPORTED_TOKEN_LANGUAGES, type Coverage } from "../lib/query-tokens";
-import { getLanguageName } from "../lib/language-validator";
-import { capped, withheld } from "../lib/render-list";
-import { basisSection, notCheckedSection, type NotChecked } from "../lib/render-basis";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { toolText } from "@/lib/tool-result";
+import { fetchRows, gscWindowSchema } from "@/lib/google/gsc-tool-shape";
+import { DEFAULT_QUICK_WINS, keyOf, positionOf } from "@/lib/google/gsc-analysis";
+import type { GoogleReader, SearchAnalyticsRow } from "@/lib/google/reader";
+import { busiest, readPages } from "@/lib/google/busiest-pages";
+import { visibleTexts } from "@/lib/visible-text";
+import { coverage, tokeniserFor, words, SUPPORTED_TOKEN_LANGUAGES, type Coverage } from "@/lib/query-tokens";
+import { getLanguageName } from "@/lib/language-validator";
+import { capped, withheld } from "@/lib/render-list";
+import { basisSection, notCheckedSection, type NotChecked } from "@/lib/render-basis";
 
 /** Pages compared when the caller does not say. */
 const DEFAULT_PAGES = 10;

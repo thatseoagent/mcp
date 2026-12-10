@@ -8,7 +8,7 @@ import {
   listicleShape,
   statesAStatistic,
 } from "@/lib/analyzers/content-signals";
-import { page } from "../../helpers/parsed-page";
+import { page } from "@tests/helpers/parsed-page";
 
 /**
  * The invariant this file exists to keep: **a Content Signal is detected the same

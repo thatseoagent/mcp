@@ -13,8 +13,8 @@ import type { SearchAnalyticsRow, UrlInspection } from "@/lib/google/reader";
 import { UpstreamApiError } from "@/lib/upstream-api-error";
 import { MissingConfigError } from "@/lib/required-config";
 import { CrawlBudgetError, MAX_REQUESTS_PER_ORIGIN, MIN_REQUEST_GAP_MS, paceRequestTo } from "@/lib/crawl-pacing";
-import { restoreFetch, serve } from "../../helpers/serve";
-import { html, row } from "../../helpers/site-tools";
+import { restoreFetch, serve } from "@tests/helpers/serve";
+import { html, row } from "@tests/helpers/site-tools";
 
 afterEach(() => {
   restoreFetch();

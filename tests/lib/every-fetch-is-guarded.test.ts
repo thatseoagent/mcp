@@ -10,7 +10,7 @@ import { fetchAuditablePage } from "@/lib/page-reachability";
 import { readWellKnown } from "@/lib/well-known";
 import { resetCrawlPacing } from "@/lib/crawl-pacing";
 import { resetAllSingleFlightCaches } from "@/lib/single-flight";
-import { serve, type FetchMock, type Route } from "../helpers/serve";
+import { serve, type FetchMock, type Route } from "@tests/helpers/serve";
 
 /**
  * The invariant this file exists to keep: **the two obligations ride on every

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import brandPageviews from "@/tools/brand-pageviews";
 import { readItems, readSummary } from "@/lib/wikimedia-pageviews";
-import { requestsOf, serve } from "../helpers/serve";
+import { requestsOf, serve } from "@tests/helpers/serve";
 
 /**
  * `brand_pageviews` against a payload captured from Wikimedia's Analytics API on

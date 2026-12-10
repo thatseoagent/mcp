@@ -8,7 +8,7 @@ import { describe, it, expect, afterEach } from "vitest";
 
 import { analyzeOnPageSeo } from "@/lib/analyzers/onpage-seo";
 import { analyzeContent } from "@/lib/analyzers/content-analyzer";
-import { serveHtml, restoreFetch } from "../../helpers/serve-html";
+import { serveHtml, restoreFetch } from "@tests/helpers/serve-html";
 
 // `fetchHtml` keeps a 60s module-level cache keyed by URL, so each test serves
 // its fixture from its own URL and cannot read the previous one's body.

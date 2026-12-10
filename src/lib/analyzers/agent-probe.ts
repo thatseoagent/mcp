@@ -12,8 +12,8 @@
  * rather than a property of this file — see ADR-0006.
  */
 
-import { fetchWithoutRedirect } from "../http-client";
-import { RobotsDisallowedError } from "../robots-gate";
+import { fetchWithoutRedirect } from "@/lib/http-client";
+import { RobotsDisallowedError } from "@/lib/robots-gate";
 import { notScored } from "./scored-checks";
 
 /**

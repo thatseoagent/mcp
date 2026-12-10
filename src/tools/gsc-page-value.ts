@@ -1,21 +1,21 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { toolText } from "../lib/tool-result";
-import { fetchRows, gscWindowSchema } from "../lib/google/gsc-tool-shape";
-import { ga4PropertySchema, resolveGa4Property } from "../lib/google/ga4-tool-shape";
-import { organicLandings } from "../lib/google/traffic-segments";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { toolText } from "@/lib/tool-result";
+import { fetchRows, gscWindowSchema } from "@/lib/google/gsc-tool-shape";
+import { ga4PropertySchema, resolveGa4Property } from "@/lib/google/ga4-tool-shape";
+import { organicLandings } from "@/lib/google/traffic-segments";
 import {
   DEFAULT_VALUE,
   clicksWithoutValue,
   joinPages,
   valueWithoutReach,
   type JoinedPage,
-} from "../lib/google/page-join";
-import type { GoogleReader } from "../lib/google/reader";
-import { percentOf } from "../lib/google/gsc-analysis";
-import { capped } from "../lib/render-list";
-import { basisSection } from "../lib/render-basis";
+} from "@/lib/google/page-join";
+import type { GoogleReader } from "@/lib/google/reader";
+import { percentOf } from "@/lib/google/gsc-analysis";
+import { capped } from "@/lib/render-list";
+import { basisSection } from "@/lib/render-basis";
 
 export const schema = {
   ...gscWindowSchema,

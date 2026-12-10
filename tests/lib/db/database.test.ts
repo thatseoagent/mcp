@@ -7,7 +7,7 @@ import { DB_DISABLED, DB_PATH_VARIABLE } from "@/lib/db/database";
 import * as schema from "@/lib/db/schema";
 import { sites } from "@/lib/db/schema";
 import { now } from "@/lib/db/instants";
-import { useTempDatabase } from "../../helpers/temp-database";
+import { useTempDatabase } from "@tests/helpers/temp-database";
 
 let temp: ReturnType<typeof useTempDatabase> | null = null;
 

@@ -1,17 +1,17 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { DEFAULT_DAYS, ga4PropertySchema, ga4Window } from "../lib/google/ga4-tool-shape";
-import { toolText } from "../lib/tool-result";
-import { AI_REFERRER_HOSTS } from "../lib/google/ai-referrers";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { DEFAULT_DAYS, ga4PropertySchema, ga4Window } from "@/lib/google/ga4-tool-shape";
+import { toolText } from "@/lib/tool-result";
+import { AI_REFERRER_HOSTS } from "@/lib/google/ai-referrers";
 import {
   aiReferred,
   REFERRER_ONLY_CAVEAT,
   type AiSource,
-} from "../lib/google/traffic-segments";
-import type { GoogleReader } from "../lib/google/reader";
-import { capped } from "../lib/render-list";
-import { basisSection } from "../lib/render-basis";
+} from "@/lib/google/traffic-segments";
+import type { GoogleReader } from "@/lib/google/reader";
+import { capped } from "@/lib/render-list";
+import { basisSection } from "@/lib/render-basis";
 
 export const schema = {
   ...ga4PropertySchema,

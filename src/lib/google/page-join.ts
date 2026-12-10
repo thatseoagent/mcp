@@ -27,7 +27,7 @@
  * Two hosts are two by `hostKey`, so `www.example.com/help` and
  * `example.com/help` are one page served twice, not a collision.
  */
-import { hostKey, pathKey } from "../url-match";
+import { hostKey, pathKey } from "@/lib/url-match";
 import { positionOf } from "./gsc-analysis";
 import type { SearchAnalyticsRow } from "./reader";
 

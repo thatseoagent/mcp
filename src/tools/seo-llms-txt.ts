@@ -1,20 +1,20 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { readWellKnown } from "../lib/well-known";
-import { notScored } from "../lib/analyzers/scored-checks";
-import { auditDeclaredLinks, parseLinks } from "../lib/llms-txt-links";
-import { scoreLlmsTxt } from "../lib/analyzers/llms-txt-analyzer";
-import { renderCoverage } from "../lib/render-scored-checks";
+import { readWellKnown } from "@/lib/well-known";
+import { notScored } from "@/lib/analyzers/scored-checks";
+import { auditDeclaredLinks, parseLinks } from "@/lib/llms-txt-links";
+import { scoreLlmsTxt } from "@/lib/analyzers/llms-txt-analyzer";
+import { renderCoverage } from "@/lib/render-scored-checks";
 import {
   buildGeneratedTemplate,
   checkLlmsFullTxt,
   LLMS_TXT_TEMPLATE,
   readSiteForGeneration,
-} from "../lib/llms-txt-generator";
-import { defineCachedTool } from "../lib/define-tool";
-import { domainFromUrl, refreshable } from "../lib/with-cache";
-import { InvalidInputError } from "../lib/invalid-input-error";
-import { toolText } from "../lib/tool-result";
+} from "@/lib/llms-txt-generator";
+import { defineCachedTool } from "@/lib/define-tool";
+import { domainFromUrl, refreshable } from "@/lib/with-cache";
+import { InvalidInputError } from "@/lib/invalid-input-error";
+import { toolText } from "@/lib/tool-result";
 
 export const schema = {
   ...refreshable,

@@ -34,8 +34,8 @@ import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as schema from "./schema";
-import { loadEnvFile } from "../env-file";
-import { logError } from "../log";
+import { loadEnvFile } from "@/lib/env-file";
+import { logError } from "@/lib/log";
 
 export type Database = BetterSQLite3Database<typeof schema>;
 

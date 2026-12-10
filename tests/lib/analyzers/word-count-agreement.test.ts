@@ -18,7 +18,7 @@ import { analyzeContent } from "@/lib/analyzers/content-analyzer";
 import { scoreContentStructure, scoreTechnical } from "@/lib/analyzers/geo-analyzer";
 import { readPage } from "@/lib/analyzers/parsed-page";
 import { scoreL4 } from "@/lib/analyzers/ai-visibility-analyzer";
-import { serveHtml, restoreFetch } from "../../helpers/serve-html";
+import { serveHtml, restoreFetch } from "@tests/helpers/serve-html";
 
 // `fetchHtml` keeps a 60s module-level cache keyed by URL, so each test serves
 // its fixture from its own URL and cannot read the previous one's body.

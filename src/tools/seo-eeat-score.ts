@@ -4,15 +4,15 @@ import {
   scoreEeat,
   type EeatCategoryScore,
   type EeatIndicator,
-} from "../lib/analyzers/eeat-analyzer";
-import { readPage } from "../lib/analyzers/parsed-page";
-import { fetchHtml, validateUrl } from "../lib/http-client";
-import { resolveTrustPages, showsTrustPage } from "../lib/site-trust-pages";
-import { renderVerdict } from "../lib/render-check";
-import { renderCoverage } from "../lib/render-scored-checks";
-import { defineCachedTool } from "../lib/define-tool";
-import { domainFromUrl, refreshable } from "../lib/with-cache";
-import { toolText } from "../lib/tool-result";
+} from "@/lib/analyzers/eeat-analyzer";
+import { readPage } from "@/lib/analyzers/parsed-page";
+import { fetchHtml, validateUrl } from "@/lib/http-client";
+import { resolveTrustPages, showsTrustPage } from "@/lib/site-trust-pages";
+import { renderVerdict } from "@/lib/render-check";
+import { renderCoverage } from "@/lib/render-scored-checks";
+import { defineCachedTool } from "@/lib/define-tool";
+import { domainFromUrl, refreshable } from "@/lib/with-cache";
+import { toolText } from "@/lib/tool-result";
 
 export const schema = {
   ...refreshable,

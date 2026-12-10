@@ -22,7 +22,7 @@
  * which is a credential prefix in a log file. This module has no logging at all,
  * and that is deliberate rather than incomplete.
  */
-import { CONFIG_KEYS, readConfiguration, writeConfiguration } from "../db/configuration";
+import { CONFIG_KEYS, readConfiguration, writeConfiguration } from "@/lib/db/configuration";
 
 export interface StoredTokens {
   /** The long-lived credential. Without it the Operator has to log in again. */

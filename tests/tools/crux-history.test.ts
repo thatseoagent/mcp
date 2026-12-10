@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import cruxHistory from "@/tools/crux-history";
 import { readHistory } from "@/lib/crux-history";
 import { resetAllSingleFlightCaches } from "@/lib/single-flight";
-import { requestsOf, serve } from "../helpers/serve";
+import { requestsOf, serve } from "@tests/helpers/serve";
 
 afterEach(() => {
   vi.unstubAllGlobals();

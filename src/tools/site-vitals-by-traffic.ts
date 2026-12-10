@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { notCheckedSection } from "../lib/render-basis";
-import { toolText } from "../lib/tool-result";
-import { fetchRows, gscWindowSchema } from "../lib/google/gsc-tool-shape";
-import type { GoogleReader } from "../lib/google/reader";
-import { busiest } from "../lib/google/busiest-pages";
-import { requireConfig } from "../lib/required-config";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { notCheckedSection } from "@/lib/render-basis";
+import { toolText } from "@/lib/tool-result";
+import { fetchRows, gscWindowSchema } from "@/lib/google/gsc-tool-shape";
+import type { GoogleReader } from "@/lib/google/reader";
+import { busiest } from "@/lib/google/busiest-pages";
+import { requireConfig } from "@/lib/required-config";
 import {
   assessVitals,
   describeAssessment,
@@ -17,8 +17,8 @@ import {
   RANKING_VITALS,
   type CruxRecord,
   type FormFactor,
-} from "../lib/crux-record";
-import { excessOverGood } from "../lib/analyzers/vital-thresholds";
+} from "@/lib/crux-record";
+import { excessOverGood } from "@/lib/analyzers/vital-thresholds";
 
 /** The most pages one call measures: each is up to two CrUX requests. */
 const MAX_PAGES = 25;

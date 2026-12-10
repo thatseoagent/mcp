@@ -35,9 +35,9 @@ import { createHash } from "node:crypto";
 import { getDomain } from "tldts";
 import { AGENT_HTTP_FACT, AGENT_HTTP_THRESHOLD, type CheckSource } from "./check-source";
 import { tally, type Scorable } from "./scored-checks";
-import { validateUrl } from "../http-client";
+import { validateUrl } from "@/lib/http-client";
 import { couldNotRun, curl, disallowed, land, probe, type Landing, type Probe } from "./agent-probe";
-import { failure, isRecord, success, type Result } from "../type-guards";
+import { failure, isRecord, success, type Result } from "@/lib/type-guards";
 
 /**
  * The most this whole tier can add.

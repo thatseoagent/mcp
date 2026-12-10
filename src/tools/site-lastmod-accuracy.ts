@@ -1,15 +1,15 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { toolText } from "../lib/tool-result";
-import { fetchRows, gscWindowSchema } from "../lib/google/gsc-tool-shape";
-import { keyOf } from "../lib/google/gsc-analysis";
-import type { GoogleReader } from "../lib/google/reader";
-import { inspectPages, sampleNote, sampleSize, UNINSPECTED_NOTE, type SampleNote } from "../lib/google/busiest-pages";
-import { findSitemaps, readSitemaps, describeSitemapRead, type SitemapEntry } from "../lib/site-sitemap";
-import { inProperty, propertyRoot, urlKey } from "../lib/url-match";
-import { capped } from "../lib/render-list";
-import { basisSection, notCheckedSection, type Basis, type NotChecked } from "../lib/render-basis";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { toolText } from "@/lib/tool-result";
+import { fetchRows, gscWindowSchema } from "@/lib/google/gsc-tool-shape";
+import { keyOf } from "@/lib/google/gsc-analysis";
+import type { GoogleReader } from "@/lib/google/reader";
+import { inspectPages, sampleNote, sampleSize, UNINSPECTED_NOTE, type SampleNote } from "@/lib/google/busiest-pages";
+import { findSitemaps, readSitemaps, describeSitemapRead, type SitemapEntry } from "@/lib/site-sitemap";
+import { inProperty, propertyRoot, urlKey } from "@/lib/url-match";
+import { capped } from "@/lib/render-list";
+import { basisSection, notCheckedSection, type Basis, type NotChecked } from "@/lib/render-basis";
 
 /** URLs inspected when the caller does not say. */
 const DEFAULT_SAMPLE = 20;

@@ -3,7 +3,7 @@ import { callApi, DEFAULT_PER_MINUTE, UpstreamUnansweredError, type ThirdPartySe
 import { UpstreamApiError } from "@/lib/upstream-api-error";
 import { MissingConfigError, type ConfigRequirement } from "@/lib/required-config";
 import { describeToolFailure } from "@/lib/tool-failure";
-import { requestsOf, serve, type FetchMock, type ServedRequest } from "../helpers/serve";
+import { requestsOf, serve, type FetchMock, type ServedRequest } from "@tests/helpers/serve";
 
 /**
  * `callApi`, at its interface: a service described once, and every answer an

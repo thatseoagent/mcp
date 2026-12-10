@@ -1,20 +1,20 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { DEFAULT_DAYS, ga4PropertySchema, ga4Window } from "../lib/google/ga4-tool-shape";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { DEFAULT_DAYS, ga4PropertySchema, ga4Window } from "@/lib/google/ga4-tool-shape";
 import {
   aiReferred,
   organicLandings,
   REFERRER_ONLY_CAVEAT,
-} from "../lib/google/traffic-segments";
-import type { GoogleReader } from "../lib/google/reader";
-import { readPages } from "../lib/google/busiest-pages";
-import { readLandingSignals, SIGNALS, type LandingSignals, type SignalKey } from "../lib/landing-signals";
-import { landingUrl, siteOrigin, urlKey } from "../lib/url-match";
-import { domainFromUrl } from "../lib/with-cache";
-import { toolText } from "../lib/tool-result";
-import { capped } from "../lib/render-list";
-import { basisSection, notCheckedSection } from "../lib/render-basis";
+} from "@/lib/google/traffic-segments";
+import type { GoogleReader } from "@/lib/google/reader";
+import { readPages } from "@/lib/google/busiest-pages";
+import { readLandingSignals, SIGNALS, type LandingSignals, type SignalKey } from "@/lib/landing-signals";
+import { landingUrl, siteOrigin, urlKey } from "@/lib/url-match";
+import { domainFromUrl } from "@/lib/with-cache";
+import { toolText } from "@/lib/tool-result";
+import { capped } from "@/lib/render-list";
+import { basisSection, notCheckedSection } from "@/lib/render-basis";
 
 export const schema = {
   ...ga4PropertySchema,

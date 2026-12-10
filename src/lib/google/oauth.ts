@@ -23,7 +23,7 @@
  * is not a thing this server is protecting.
  */
 import { OAuth2Client } from "google-auth-library";
-import { MissingConfigError, requireConfig, type ConfigRequirement } from "../required-config";
+import { MissingConfigError, requireConfig, type ConfigRequirement } from "@/lib/required-config";
 import { SCOPE_URLS } from "./scopes";
 import {
   accessTokenIsUsable,

@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { notCheckedSection } from "../lib/render-basis";
-import { toolText } from "../lib/tool-result";
-import { UpstreamApiError } from "../lib/upstream-api-error";
-import { ga4Property, ga4PropertySchema } from "../lib/google/ga4-tool-shape";
-import type { Ga4DataStream, Ga4PropertyDetails, GoogleReader } from "../lib/google/reader";
-import { hostKey } from "../lib/url-match";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { notCheckedSection } from "@/lib/render-basis";
+import { toolText } from "@/lib/tool-result";
+import { UpstreamApiError } from "@/lib/upstream-api-error";
+import { ga4Property, ga4PropertySchema } from "@/lib/google/ga4-tool-shape";
+import type { Ga4DataStream, Ga4PropertyDetails, GoogleReader } from "@/lib/google/reader";
+import { hostKey } from "@/lib/url-match";
 
 /**
  * "Is this Analytics property set up to measure what an SEO needs?"

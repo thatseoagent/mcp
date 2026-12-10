@@ -4,11 +4,11 @@
  */
 
 import { load } from "cheerio";
-import { fetchWithoutRedirect, fetchWithTimeout, validateUrl } from "../http-client";
+import { fetchWithoutRedirect, fetchWithTimeout, validateUrl } from "@/lib/http-client";
 import { parseRobots } from "./robots-ruleset";
-import { type Result, success, failure } from "../type-guards";
+import { type Result, success, failure } from "@/lib/type-guards";
 import { annotate, GOOGLE_SAYS, type CheckSource } from "./check-source";
-import { urlKey } from "../url-match";
+import { urlKey } from "@/lib/url-match";
 import { detectBotChallenge, type BotChallenge } from "./bot-challenge";
 
 /**

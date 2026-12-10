@@ -3,7 +3,7 @@ import { handler } from "@/tools/site-ai-landing-signals";
 import { fakeGoogleReader } from "@/lib/google/fake-reader";
 import type { Ga4Report, Ga4ReportQuery } from "@/lib/google/reader";
 import { UpstreamApiError } from "@/lib/upstream-api-error";
-import { restoreFetch, serve, type Route } from "../helpers/serve";
+import { restoreFetch, serve, type Route } from "@tests/helpers/serve";
 
 afterEach(() => {
   restoreFetch();

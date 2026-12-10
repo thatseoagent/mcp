@@ -26,8 +26,8 @@
  * `"10"`. The conversion happens here, once.
  */
 import type { Ga4PropertyQuota, Ga4QuotaStatus, Ga4Report } from "./reader";
-import { capped } from "../render-list";
-import type { Basis } from "../render-basis";
+import { capped } from "@/lib/render-list";
+import type { Basis } from "@/lib/render-basis";
 
 export interface ReportTable {
   dimensions: string[];

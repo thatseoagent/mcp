@@ -1,16 +1,16 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { toolText } from "../lib/tool-result";
-import { fetchRows, gscWindowSchema } from "../lib/google/gsc-tool-shape";
-import { keyOf } from "../lib/google/gsc-analysis";
-import type { GoogleReader } from "../lib/google/reader";
-import { crawlSite, type CrawlReport, type PageResult } from "../lib/crawlers/site-crawler";
-import { findSitemaps, readSitemaps, describeSitemapRead } from "../lib/site-sitemap";
-import { readPages } from "../lib/google/busiest-pages";
-import { hostKey, inProperty, propertyRoot, urlKey } from "../lib/url-match";
-import { capped } from "../lib/render-list";
-import { basisSection, notCheckedSection } from "../lib/render-basis";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { toolText } from "@/lib/tool-result";
+import { fetchRows, gscWindowSchema } from "@/lib/google/gsc-tool-shape";
+import { keyOf } from "@/lib/google/gsc-analysis";
+import type { GoogleReader } from "@/lib/google/reader";
+import { crawlSite, type CrawlReport, type PageResult } from "@/lib/crawlers/site-crawler";
+import { findSitemaps, readSitemaps, describeSitemapRead } from "@/lib/site-sitemap";
+import { readPages } from "@/lib/google/busiest-pages";
+import { hostKey, inProperty, propertyRoot, urlKey } from "@/lib/url-match";
+import { capped } from "@/lib/render-list";
+import { basisSection, notCheckedSection } from "@/lib/render-basis";
 import { clampPages, PAGE_CEILING } from "./crawl-site";
 
 export const schema = {

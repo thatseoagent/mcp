@@ -4,7 +4,7 @@ import { fakeGoogleReader } from "@/lib/google/fake-reader";
 import type { SearchAnalyticsQuery, SearchAnalyticsRow } from "@/lib/google/reader";
 import { UpstreamApiError } from "@/lib/upstream-api-error";
 import { resetAllSingleFlightCaches } from "@/lib/single-flight";
-import { serve } from "../helpers/serve";
+import { serve } from "@tests/helpers/serve";
 
 afterEach(() => {
   vi.unstubAllGlobals();

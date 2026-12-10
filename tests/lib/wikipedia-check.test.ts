@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { lookupWikipedia } from "@/lib/wikipedia-check";
-import { serve, type FetchMock } from "../helpers/serve";
+import { serve, type FetchMock } from "@tests/helpers/serve";
 
 /**
  * The Wikipedia lookup's three states, which is the same discipline

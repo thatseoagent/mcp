@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { lookupKnowledgeGraph } from "@/lib/knowledge-graph";
-import { requestsOf, restoreFetch, serve, type FetchMock } from "../helpers/serve";
+import { requestsOf, restoreFetch, serve, type FetchMock } from "@tests/helpers/serve";
 
 /**
  * The Knowledge Graph lookup's three states.

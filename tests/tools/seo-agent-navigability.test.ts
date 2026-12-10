@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import seoAgentNavigability from "@/tools/seo-agent-navigability";
 import { PROBE_PATH } from "@/lib/analyzers/agent-probe";
-import { serve } from "../helpers/serve";
+import { serve } from "@tests/helpers/serve";
 
 const originalFetch = globalThis.fetch;
 

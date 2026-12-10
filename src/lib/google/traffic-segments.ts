@@ -65,7 +65,7 @@
 import { classifyAiReferrer } from "./ai-referrers";
 import { readReport, type ReportTable } from "./ga4-report";
 import type { GoogleReader } from "./reader";
-import { pathKey } from "../url-match";
+import { pathKey } from "@/lib/url-match";
 
 /** A property and a date range, which is all either slice needs. `Ga4Window` fits. */
 export interface SegmentWindow {

@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { toolText } from "../lib/tool-result";
-import { UpstreamApiError } from "../lib/upstream-api-error";
-import { fetchAgain, fetchRows, gscWindowSchema, type FetchedRows } from "../lib/google/gsc-tool-shape";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { toolText } from "@/lib/tool-result";
+import { UpstreamApiError } from "@/lib/upstream-api-error";
+import { fetchAgain, fetchRows, gscWindowSchema, type FetchedRows } from "@/lib/google/gsc-tool-shape";
 import {
   brandedSplit,
   ctrText,
@@ -12,8 +12,8 @@ import {
   percentOf,
   totalsOf,
   type Totals,
-} from "../lib/google/gsc-analysis";
-import type { GoogleReader, SearchAnalyticsRow } from "../lib/google/reader";
+} from "@/lib/google/gsc-analysis";
+import type { GoogleReader, SearchAnalyticsRow } from "@/lib/google/reader";
 
 export const schema = {
   ...gscWindowSchema,

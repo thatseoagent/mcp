@@ -3,7 +3,7 @@ import { auditAgentApiSurface, type AgentApiSurfaceResult } from "@/lib/analyzer
 import { PROBE_PATH } from "@/lib/analyzers/agent-probe";
 import { tally } from "@/lib/analyzers/scored-checks";
 import { unwrap } from "@/lib/type-guards";
-import { serve, restoreFetch, type FetchMock, type Route } from "../../helpers/serve";
+import { serve, restoreFetch, type FetchMock, type Route } from "@tests/helpers/serve";
 
 /**
  * The API-surface tier, through its own interface.

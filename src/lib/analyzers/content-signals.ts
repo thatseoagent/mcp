@@ -32,7 +32,7 @@
  * correct page. Structure does not vary that way: an `<ol>` with three items is a
  * list in every language, so those detectors take no language at all.
  */
-import type { ReadableDocument } from "../visible-text";
+import type { ReadableDocument } from "@/lib/visible-text";
 import { patternsFor } from "./answer-patterns";
 
 /** How many list items or table rows make a page a listicle. */

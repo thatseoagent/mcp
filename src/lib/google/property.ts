@@ -26,9 +26,9 @@
  * returns less than was asked for. If both shapes refuse, the refusal stands.
  */
 import { getDomain } from "tldts";
-import { InvalidInputError } from "../invalid-input-error";
-import { UpstreamApiError } from "../upstream-api-error";
-import { inProperty, propertyDomain, propertyRoot } from "../url-match";
+import { InvalidInputError } from "@/lib/invalid-input-error";
+import { UpstreamApiError } from "@/lib/upstream-api-error";
+import { inProperty, propertyDomain, propertyRoot } from "@/lib/url-match";
 import type { GscProperty, SearchConsoleReader } from "./reader";
 
 /**

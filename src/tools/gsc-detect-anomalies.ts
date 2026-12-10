@@ -1,9 +1,9 @@
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { toolText } from "../lib/tool-result";
-import { fetchRows, gscWindowSchema } from "../lib/google/gsc-tool-shape";
-import { anomalies, MIN_DAYS_FOR_ANOMALY, totalsOf } from "../lib/google/gsc-analysis";
-import type { GoogleReader } from "../lib/google/reader";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { toolText } from "@/lib/tool-result";
+import { fetchRows, gscWindowSchema } from "@/lib/google/gsc-tool-shape";
+import { anomalies, MIN_DAYS_FOR_ANOMALY, totalsOf } from "@/lib/google/gsc-analysis";
+import type { GoogleReader } from "@/lib/google/reader";
 
 export const schema = { ...gscWindowSchema };
 

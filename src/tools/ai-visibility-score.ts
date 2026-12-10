@@ -25,23 +25,23 @@ import {
   detectVertical,
   buildL3Guide,
   type EntityLookup,
-} from "../lib/analyzers/ai-visibility-analyzer";
-import { qualifier, type CheckSource } from "../lib/analyzers/check-source";
-import { parseRobots } from "../lib/analyzers/robots-ruleset";
-import { ANSWER_ENGINE_CRAWLERS, TRAINING_CRAWLERS } from "../lib/ai-crawlers";
-import { publishingEntity } from "../lib/analyzers/publishing-entity";
-import { readPage } from "../lib/analyzers/parsed-page";
-import { fetchAuditablePage, refusalText } from "../lib/page-reachability";
-import { readWellKnown, answered, textOrEmpty } from "../lib/well-known";
-import { lookupWikidata } from "../lib/wikidata-check";
-import { lookupKnowledgeGraph } from "../lib/knowledge-graph";
-import { resolveTrustPages, showsTrustPage } from "../lib/site-trust-pages";
-import { renderVerdict } from "../lib/render-check";
-import { renderCoverage } from "../lib/render-scored-checks";
-import { defineCachedTool } from "../lib/define-tool";
-import { domainFromUrl, refreshable } from "../lib/with-cache";
-import { toolError, toolText } from "../lib/tool-result";
-import { hostKey } from "../lib/url-match";
+} from "@/lib/analyzers/ai-visibility-analyzer";
+import { qualifier, type CheckSource } from "@/lib/analyzers/check-source";
+import { parseRobots } from "@/lib/analyzers/robots-ruleset";
+import { ANSWER_ENGINE_CRAWLERS, TRAINING_CRAWLERS } from "@/lib/ai-crawlers";
+import { publishingEntity } from "@/lib/analyzers/publishing-entity";
+import { readPage } from "@/lib/analyzers/parsed-page";
+import { fetchAuditablePage, refusalText } from "@/lib/page-reachability";
+import { readWellKnown, answered, textOrEmpty } from "@/lib/well-known";
+import { lookupWikidata } from "@/lib/wikidata-check";
+import { lookupKnowledgeGraph } from "@/lib/knowledge-graph";
+import { resolveTrustPages, showsTrustPage } from "@/lib/site-trust-pages";
+import { renderVerdict } from "@/lib/render-check";
+import { renderCoverage } from "@/lib/render-scored-checks";
+import { defineCachedTool } from "@/lib/define-tool";
+import { domainFromUrl, refreshable } from "@/lib/with-cache";
+import { toolError, toolText } from "@/lib/tool-result";
+import { hostKey } from "@/lib/url-match";
 
 export const schema = {
   ...refreshable,

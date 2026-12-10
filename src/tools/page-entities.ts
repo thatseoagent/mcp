@@ -10,14 +10,14 @@ import {
   NATURAL_LANGUAGE_KEY_REQUIREMENT,
   type ContentCategory,
   type PageEntity,
-} from "../lib/natural-language";
-import { fetchHtml, validateUrl } from "../lib/http-client";
-import { readPage } from "../lib/analyzers/parsed-page";
-import { requireConfig } from "../lib/required-config";
-import { defineCachedTool } from "../lib/define-tool";
-import { domainFromUrl, refreshable } from "../lib/with-cache";
-import { toolError, toolText } from "../lib/tool-result";
-import { withheld } from "../lib/render-list";
+} from "@/lib/natural-language";
+import { fetchHtml, validateUrl } from "@/lib/http-client";
+import { readPage } from "@/lib/analyzers/parsed-page";
+import { requireConfig } from "@/lib/required-config";
+import { defineCachedTool } from "@/lib/define-tool";
+import { domainFromUrl, refreshable } from "@/lib/with-cache";
+import { toolError, toolText } from "@/lib/tool-result";
+import { withheld } from "@/lib/render-list";
 
 export const schema = {
   ...refreshable,

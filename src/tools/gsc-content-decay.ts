@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { refreshable } from "../lib/with-cache";
-import { toolText } from "../lib/tool-result";
-import { DEFAULT_ROW_LIMIT, fetchRows, readAgain } from "../lib/google/gsc-tool-shape";
-import { calendarMonths } from "../lib/google/gsc-dates";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { refreshable } from "@/lib/with-cache";
+import { toolText } from "@/lib/tool-result";
+import { DEFAULT_ROW_LIMIT, fetchRows, readAgain } from "@/lib/google/gsc-tool-shape";
+import { calendarMonths } from "@/lib/google/gsc-dates";
 import {
   DECAY_SPAN,
   DEFAULT_DECAY,
@@ -12,9 +12,9 @@ import {
   decayingPages,
   monthlyClicksByPage,
   type DecayingPage,
-} from "../lib/google/gsc-analysis";
-import type { GoogleReader } from "../lib/google/reader";
-import { withheld } from "../lib/render-list";
+} from "@/lib/google/gsc-analysis";
+import type { GoogleReader } from "@/lib/google/reader";
+import { withheld } from "@/lib/render-list";
 
 /** Google keeps sixteen months, so that is the longest horizon there is. */
 const MAX_MONTHS = 16;

@@ -13,7 +13,9 @@
     // Node and cannot import TypeScript.
     "resolveJsonModule": true,
     "types": ["node"],
-    "paths": { "@/*": ["./src/*"] },
+    // `@/` everywhere a module reaches outside its own directory, enforced by
+    // `tests/import-paths.test.ts`. `@tests/` is the tests' own helpers.
+    "paths": { "@/*": ["./src/*"], "@tests/*": ["./tests/*"] },
     "noEmit": true
   },
   "include": ["xmcp-env.d.ts", "src/**/*.ts", "tests/**/*.ts", "*.config.mts"]

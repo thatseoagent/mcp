@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { page } from "../../helpers/parsed-page";
+import { page } from "@tests/helpers/parsed-page";
 import {
   checkContentFreshness,
   toGrade,

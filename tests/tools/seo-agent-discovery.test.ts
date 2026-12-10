@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import seoAgentDiscovery from "@/tools/seo-agent-discovery";
-import { serve } from "../helpers/serve";
+import { serve } from "@tests/helpers/serve";
 
 const originalFetch = globalThis.fetch;
 

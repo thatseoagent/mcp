@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import seoGeoScore from "@/tools/seo-geo-score";
-import { serve, type Route } from "../helpers/serve";
+import { serve, type Route } from "@tests/helpers/serve";
 import { resetAllSingleFlightCaches } from "@/lib/single-flight";
 
 const originalFetch = globalThis.fetch;

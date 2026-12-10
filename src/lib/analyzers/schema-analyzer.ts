@@ -4,14 +4,14 @@
  */
 
 import { load, type CheerioAPI } from "cheerio";
-import { readableDocument } from "../visible-text";
-import { fetchHtml, validateUrl } from "../http-client";
+import { readableDocument } from "@/lib/visible-text";
+import { fetchHtml, validateUrl } from "@/lib/http-client";
 import {
   validateSchema,
   extractSchemaType,
   type ValidationResult,
-} from "../schema-validator";
-import { type JsonValue, type Result, success, failure, isRecord } from "../type-guards";
+} from "@/lib/schema-validator";
+import { type JsonValue, type Result, success, failure, isRecord } from "@/lib/type-guards";
 
 export interface JsonLdSchema {
   format: "json-ld";

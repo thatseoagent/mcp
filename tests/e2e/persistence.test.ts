@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import BetterSqlite3 from "better-sqlite3";
-import { MCP_URL } from "../../src/lib/server-address";
+import { MCP_URL } from "@/lib/server-address";
 
 /**
  * First run creates the database, with no manual command.

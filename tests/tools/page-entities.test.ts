@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import pageEntities from "@/tools/page-entities";
 import { billingUnits, characterCount, readEntities, truncateCharacters } from "@/lib/natural-language";
-import { requestsOf, serve, type FetchMock, type Route } from "../helpers/serve";
+import { requestsOf, serve, type FetchMock, type Route } from "@tests/helpers/serve";
 
 afterEach(() => {
   vi.unstubAllGlobals();

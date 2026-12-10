@@ -24,7 +24,7 @@
  * Tools are called with `force_refresh`, so they reach Google rather than the
  * Tool cache, and like any refreshed call they write their result to it.
  */
-import { DISCOVERY_URLS, discoveryChecker, type DiscoveryDocument } from "../lib/google/discovery-check";
+import { DISCOVERY_URLS, discoveryChecker, type DiscoveryDocument } from "@/lib/google/discovery-check";
 import { SMOKE_TOOLS } from "./smoke-google-tools";
 
 interface Options {

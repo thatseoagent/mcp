@@ -1,19 +1,19 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { analyzeContent, type HeadingNode } from "../lib/analyzers/content-analyzer";
-import { fetchHtml } from "../lib/http-client";
-import { defineCachedTool } from "../lib/define-tool";
-import { domainFromUrl, refreshable } from "../lib/with-cache";
-import { toolError, toolText } from "../lib/tool-result";
-import { unwrap } from "../lib/type-guards";
-import { readPage, type ParsedPage } from "../lib/analyzers/parsed-page";
+import { analyzeContent, type HeadingNode } from "@/lib/analyzers/content-analyzer";
+import { fetchHtml } from "@/lib/http-client";
+import { defineCachedTool } from "@/lib/define-tool";
+import { domainFromUrl, refreshable } from "@/lib/with-cache";
+import { toolError, toolText } from "@/lib/tool-result";
+import { unwrap } from "@/lib/type-guards";
+import { readPage, type ParsedPage } from "@/lib/analyzers/parsed-page";
 import {
   countQuestionHeadings,
   countStatistics,
   hasSummarySection,
   isListicle,
   listicleShape,
-} from "../lib/analyzers/content-signals";
+} from "@/lib/analyzers/content-signals";
 
 export const schema = {
   ...refreshable,

@@ -1,5 +1,5 @@
 import type { CheerioAPI } from "cheerio";
-import type { ReadableDocument } from "../visible-text";
+import type { ReadableDocument } from "@/lib/visible-text";
 
 /**
  * What kind of page is this — the single answer for the whole codebase.

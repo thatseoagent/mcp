@@ -21,7 +21,7 @@
  * the accented Spanish question words it knows about arrive with it.
  */
 import { countQuestionHeadings } from "./content-signals";
-import type { ReadableDocument } from "../visible-text";
+import type { ReadableDocument } from "@/lib/visible-text";
 
 export type MismatchSeverity = "warning" | "info";
 

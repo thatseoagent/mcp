@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eeatOf } from "../../helpers/eeat";
+import { eeatOf } from "@tests/helpers/eeat";
 
 /**
  * #337, slice 3: `eeat-analyzer` knew nothing about page type.

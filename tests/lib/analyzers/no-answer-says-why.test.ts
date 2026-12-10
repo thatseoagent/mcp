@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { page } from "../../helpers/parsed-page";
+import { page } from "@tests/helpers/parsed-page";
 import { notScored } from "@/lib/analyzers/scored-checks";
 import { scoreL1, scoreL4, type EntityLookup } from "@/lib/analyzers/ai-visibility-analyzer";
 import { scoreFreshness, scoreAiCrawlerAccess } from "@/lib/analyzers/geo-analyzer";

@@ -3,11 +3,11 @@
  * Parses robots.txt files, detects AI crawler blocks, and validates syntax.
  */
 
-import { type Result, success, failure } from "../type-guards";
-import { fetchWithTimeout, validateUrl } from "../http-client";
+import { type Result, success, failure } from "@/lib/type-guards";
+import { fetchWithTimeout, validateUrl } from "@/lib/http-client";
 import { parseRobots, type RobotsRuleset, type UsagePreferences } from "./robots-ruleset";
-import { PageFetchError } from "../page-fetch-error";
-import { AI_CRAWLERS, type AiCrawlerPurpose } from "../ai-crawlers";
+import { PageFetchError } from "@/lib/page-fetch-error";
+import { AI_CRAWLERS, type AiCrawlerPurpose } from "@/lib/ai-crawlers";
 
 export interface RobotsDirective {
   userAgent: string;

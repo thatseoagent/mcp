@@ -1,19 +1,19 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { toolText } from "../lib/tool-result";
-import { fetchRows, gscWindowSchema } from "../lib/google/gsc-tool-shape";
-import { keyOf } from "../lib/google/gsc-analysis";
-import type { GoogleReader } from "../lib/google/reader";
-import { validateHreflangOfPage } from "../lib/analyzers/hreflang-analyzer";
-import { declaredLanguage } from "../lib/analyzers/page-language";
-import { parseLanguageCode, getLanguageName } from "../lib/language-validator";
-import { readPages, type PageRead } from "../lib/google/busiest-pages";
-import { logError } from "../lib/log";
-import { propertyRoot } from "../lib/url-match";
-import { COUNTRY_LANGUAGES, countryByAlpha2, countryName } from "../lib/country-languages";
-import { capped } from "../lib/render-list";
-import { basisSection, notCheckedSection } from "../lib/render-basis";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { toolText } from "@/lib/tool-result";
+import { fetchRows, gscWindowSchema } from "@/lib/google/gsc-tool-shape";
+import { keyOf } from "@/lib/google/gsc-analysis";
+import type { GoogleReader } from "@/lib/google/reader";
+import { validateHreflangOfPage } from "@/lib/analyzers/hreflang-analyzer";
+import { declaredLanguage } from "@/lib/analyzers/page-language";
+import { parseLanguageCode, getLanguageName } from "@/lib/language-validator";
+import { readPages, type PageRead } from "@/lib/google/busiest-pages";
+import { logError } from "@/lib/log";
+import { propertyRoot } from "@/lib/url-match";
+import { COUNTRY_LANGUAGES, countryByAlpha2, countryName } from "@/lib/country-languages";
+import { capped } from "@/lib/render-list";
+import { basisSection, notCheckedSection } from "@/lib/render-basis";
 
 export const schema = {
   ...gscWindowSchema,

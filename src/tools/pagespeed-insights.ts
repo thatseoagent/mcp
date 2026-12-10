@@ -9,14 +9,14 @@ import {
   type FieldSource,
   type LabData,
   type ThirdParties,
-} from "../lib/pagespeed";
+} from "@/lib/pagespeed";
 import {
   assessVitals,
   describeAssessment,
   describeDiagnostics,
   RANKING_VITALS,
   type FieldVital,
-} from "../lib/crux-record";
+} from "@/lib/crux-record";
 import {
   formatVital,
   goodUnder,
@@ -24,12 +24,12 @@ import {
   rateVital,
   vitalLabel,
   vitalName,
-} from "../lib/analyzers/vital-thresholds";
-import { requireConfig } from "../lib/required-config";
-import { defineCachedTool } from "../lib/define-tool";
-import { domainFromUrl, refreshable } from "../lib/with-cache";
-import { toolText } from "../lib/tool-result";
-import { withheld } from "../lib/render-list";
+} from "@/lib/analyzers/vital-thresholds";
+import { requireConfig } from "@/lib/required-config";
+import { defineCachedTool } from "@/lib/define-tool";
+import { domainFromUrl, refreshable } from "@/lib/with-cache";
+import { toolText } from "@/lib/tool-result";
+import { withheld } from "@/lib/render-list";
 
 export const schema = {
   ...refreshable,

@@ -10,7 +10,7 @@
  * `verdict` missing is not `FAIL`; it is a check that did not run, and reporting
  * it as a failure invents a defect in someone's site.
  */
-import { isRecord } from "../type-guards";
+import { isRecord } from "@/lib/type-guards";
 import type { UrlInspection } from "./reader";
 
 export interface IndexStatus {

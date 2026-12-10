@@ -1,20 +1,20 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { refreshable } from "../lib/with-cache";
-import { basisSection } from "../lib/render-basis";
-import { toolText } from "../lib/tool-result";
-import { persistenceStatus } from "../lib/db/runtime";
-import { NoDatabaseError, registerSite, rememberGoogleProperty } from "../lib/sites";
-import { accessFor } from "../lib/google/property-access";
-import { resolveWindow } from "../lib/google/gsc-dates";
-import { positionOf } from "../lib/google/gsc-analysis";
-import { aiReferred } from "../lib/google/traffic-segments";
-import { recordReadings, rollUpMonths, movementOf, type Reading } from "../lib/metric-history";
-import { failRefresh, finishRefresh, startRefresh } from "../lib/site-refresh";
-import { InvalidInputError } from "../lib/invalid-input-error";
-import { analyzeSecurityHeaders } from "../lib/analyzers/security-analyzer";
-import type { GoogleReader } from "../lib/google/reader";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { refreshable } from "@/lib/with-cache";
+import { basisSection } from "@/lib/render-basis";
+import { toolText } from "@/lib/tool-result";
+import { persistenceStatus } from "@/lib/db/runtime";
+import { NoDatabaseError, registerSite, rememberGoogleProperty } from "@/lib/sites";
+import { accessFor } from "@/lib/google/property-access";
+import { resolveWindow } from "@/lib/google/gsc-dates";
+import { positionOf } from "@/lib/google/gsc-analysis";
+import { aiReferred } from "@/lib/google/traffic-segments";
+import { recordReadings, rollUpMonths, movementOf, type Reading } from "@/lib/metric-history";
+import { failRefresh, finishRefresh, startRefresh } from "@/lib/site-refresh";
+import { InvalidInputError } from "@/lib/invalid-input-error";
+import { analyzeSecurityHeaders } from "@/lib/analyzers/security-analyzer";
+import type { GoogleReader } from "@/lib/google/reader";
 
 export const schema = {
   ...refreshable,

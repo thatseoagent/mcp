@@ -7,7 +7,7 @@ vi.mock("node:dns/promises", () => ({
 }));
 
 import { isBlockedAddress, assertUrlAllowed, safeFetch, SsrfError } from "@/lib/ssrf-guard";
-import { requestsOf, serve } from "../helpers/serve";
+import { requestsOf, serve } from "@tests/helpers/serve";
 
 describe("isBlockedAddress", () => {
   it("blocks IPv4 loopback / private / link-local / reserved ranges", () => {

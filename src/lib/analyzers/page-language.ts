@@ -1,4 +1,4 @@
-import { parseLanguageCode } from "../language-validator";
+import { parseLanguageCode } from "@/lib/language-validator";
 
 /**
  * What the page declares, verbatim: `en-GB`, `es-419`, `pt_BR`.

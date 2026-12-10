@@ -15,7 +15,7 @@
  */
 import { describe, it, expect } from "vitest";
 
-import { eeatOf } from "../../helpers/eeat";
+import { eeatOf } from "@tests/helpers/eeat";
 
 // `fetchHtml` caches by URL for 60s, so every case serves from its own URL.
 const url = (name: string) => `https://example.com/eeat-${name}`;

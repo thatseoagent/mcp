@@ -11,7 +11,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 import { fetchAuditablePage } from "@/lib/page-reachability";
 import { resetAllSingleFlightCaches } from "@/lib/single-flight";
-import { serve } from "../helpers/serve";
+import { serve } from "@tests/helpers/serve";
 
 // Each case mocks its own response for the same URL, so the shared-request cache
 // has to be dropped between them or the second case reads the first case's page.

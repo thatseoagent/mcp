@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { refreshable } from "../lib/with-cache";
-import { notCheckedSection } from "../lib/render-basis";
-import { toolText } from "../lib/tool-result";
-import { resolveWindow } from "../lib/google/gsc-dates";
-import { UpstreamApiError } from "../lib/upstream-api-error";
-import { isPlatformProperty } from "../lib/google/property";
-import type { GoogleReader, GscProperty } from "../lib/google/reader";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { refreshable } from "@/lib/with-cache";
+import { notCheckedSection } from "@/lib/render-basis";
+import { toolText } from "@/lib/tool-result";
+import { resolveWindow } from "@/lib/google/gsc-dates";
+import { UpstreamApiError } from "@/lib/upstream-api-error";
+import { isPlatformProperty } from "@/lib/google/property";
+import type { GoogleReader, GscProperty } from "@/lib/google/reader";
 
 export const schema = {
   ...refreshable,

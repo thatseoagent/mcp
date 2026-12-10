@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import waybackHistory from "@/tools/wayback-history";
 import { readCaptures } from "@/lib/wayback-cdx";
-import { requestsOf, serve, type Route } from "../helpers/serve";
+import { requestsOf, serve, type Route } from "@tests/helpers/serve";
 
 /**
  * `wayback_history` against payloads captured from the live CDX server on

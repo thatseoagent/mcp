@@ -5,7 +5,7 @@ import { DB_DISABLED, DB_PATH_VARIABLE } from "@/lib/db/database";
 import { cacheKeyFor, NO_CACHE } from "@/lib/db/tool-cache";
 import { withCache } from "@/lib/with-cache";
 import { toolError, toolText } from "@/lib/tool-result";
-import { useTempDatabase } from "../../helpers/temp-database";
+import { useTempDatabase } from "@tests/helpers/temp-database";
 
 let temp: ReturnType<typeof useTempDatabase> | null = null;
 

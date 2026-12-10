@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { UpstreamApiError } from "@/lib/upstream-api-error";
-import { requestsOf, serve, type ServedRequest } from "../../helpers/serve";
+import { requestsOf, serve, type ServedRequest } from "@tests/helpers/serve";
 
 vi.mock("@/lib/google/oauth", () => ({
   accessToken: vi.fn(async () => "test-access-token"),

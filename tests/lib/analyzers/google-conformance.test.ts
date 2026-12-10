@@ -5,7 +5,7 @@ import { analyzeRobotsTxt } from "@/lib/analyzers/robots-analyzer";
 import { scoreAiCrawlerAccess } from "@/lib/analyzers/geo-analyzer";
 import * as geo from "@/lib/analyzers/geo-analyzer";
 import { scoreL1 } from "@/lib/analyzers/ai-visibility-analyzer";
-import { page as parsedPage } from "../../helpers/parsed-page";
+import { page as parsedPage } from "@tests/helpers/parsed-page";
 
 /**
  * `scoreAiCrawlerAccess` takes a `WellKnownRead` since #337: a robots.txt we could

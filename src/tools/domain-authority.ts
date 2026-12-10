@@ -6,12 +6,12 @@ import {
   readOpenPageRank,
   type DomainScore,
   type ScorePoint,
-} from "../lib/open-pagerank";
-import { InvalidInputError } from "../lib/invalid-input-error";
-import { hostKey } from "../lib/url-match";
-import { defineCachedTool } from "../lib/define-tool";
-import { refreshable } from "../lib/with-cache";
-import { toolText } from "../lib/tool-result";
+} from "@/lib/open-pagerank";
+import { InvalidInputError } from "@/lib/invalid-input-error";
+import { hostKey } from "@/lib/url-match";
+import { defineCachedTool } from "@/lib/define-tool";
+import { refreshable } from "@/lib/with-cache";
+import { toolText } from "@/lib/tool-result";
 
 /**
  * Ten, so a site and its competitors fit in one call. The API takes a hundred;

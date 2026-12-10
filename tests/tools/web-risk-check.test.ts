@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import webRiskCheck from "@/tools/web-risk-check";
 import { readVerdict } from "@/lib/web-risk";
-import { requestsOf, serve, type FetchMock } from "../helpers/serve";
+import { requestsOf, serve, type FetchMock } from "@tests/helpers/serve";
 
 afterEach(() => {
   vi.unstubAllGlobals();

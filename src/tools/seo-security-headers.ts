@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { analyzeSecurityHeaders } from "../lib/analyzers/security-analyzer";
-import { renderVerdict } from "../lib/render-check";
-import { renderCoverage } from "../lib/render-scored-checks";
-import { defineCachedTool } from "../lib/define-tool";
-import { domainFromUrl, refreshable } from "../lib/with-cache";
-import { unwrap } from "../lib/type-guards";
-import { toolText } from "../lib/tool-result";
+import { analyzeSecurityHeaders } from "@/lib/analyzers/security-analyzer";
+import { renderVerdict } from "@/lib/render-check";
+import { renderCoverage } from "@/lib/render-scored-checks";
+import { defineCachedTool } from "@/lib/define-tool";
+import { domainFromUrl, refreshable } from "@/lib/with-cache";
+import { unwrap } from "@/lib/type-guards";
+import { toolText } from "@/lib/tool-result";
 
 export const schema = {
   ...refreshable,

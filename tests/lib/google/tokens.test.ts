@@ -10,7 +10,7 @@ import {
   recordRefreshedAccessToken,
   writeTokens,
 } from "@/lib/google/tokens";
-import { useTempDatabase } from "../../helpers/temp-database";
+import { useTempDatabase } from "@tests/helpers/temp-database";
 
 let temp: ReturnType<typeof useTempDatabase> | null = null;
 

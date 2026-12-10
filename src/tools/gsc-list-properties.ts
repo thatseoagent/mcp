@@ -1,10 +1,10 @@
 
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { refreshable } from "../lib/with-cache";
-import { toolText } from "../lib/tool-result";
-import { isPlatformProperty, platformLabel } from "../lib/google/property";
-import type { GoogleReader, GscProperty } from "../lib/google/reader";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { refreshable } from "@/lib/with-cache";
+import { toolText } from "@/lib/tool-result";
+import { isPlatformProperty, platformLabel } from "@/lib/google/property";
+import type { GoogleReader, GscProperty } from "@/lib/google/reader";
 
 export const schema = {
   ...refreshable,

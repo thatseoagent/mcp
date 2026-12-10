@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { validateUrl, fetchWithTimeout, fetchHtml } from "@/lib/http-client";
 import { PAGE_AUDIT_USER_AGENT } from "@/lib/bot-identity";
-import { expectPacedStarts } from "../helpers/pacing";
+import { expectPacedStarts } from "@tests/helpers/pacing";
 import { fetchAuditablePage } from "@/lib/page-reachability";
 import { resetAllSingleFlightCaches } from "@/lib/single-flight";
-import { requestsOf, serve } from "../helpers/serve";
+import { requestsOf, serve } from "@tests/helpers/serve";
 
 // ── validateUrl ────────────────────────────────────────────────────────────
 

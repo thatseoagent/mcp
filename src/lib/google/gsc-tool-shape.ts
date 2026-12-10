@@ -8,10 +8,10 @@
  * report a two-day dip as a collapse.
  */
 import { z } from "zod";
-import { refreshable } from "../with-cache";
+import { refreshable } from "@/lib/with-cache";
 import { requireWebsiteProperty, withPropertyFallback } from "./property";
 import { resolveWindow } from "./gsc-dates";
-import { basisSection, type Basis } from "../render-basis";
+import { basisSection, type Basis } from "@/lib/render-basis";
 import type { SearchAnalyticsQuery, SearchAnalyticsRow, SearchConsoleReader } from "./reader";
 
 /** The window arguments, for a Tool that reads Search Console without a `siteUrl`. */

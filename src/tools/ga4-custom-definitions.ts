@@ -1,9 +1,9 @@
 
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { ga4Property, ga4PropertySchema } from "../lib/google/ga4-tool-shape";
-import { toolText } from "../lib/tool-result";
-import type { GoogleReader } from "../lib/google/reader";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { ga4Property, ga4PropertySchema } from "@/lib/google/ga4-tool-shape";
+import { toolText } from "@/lib/tool-result";
+import type { GoogleReader } from "@/lib/google/reader";
 
 export const schema = { ...ga4PropertySchema };
 

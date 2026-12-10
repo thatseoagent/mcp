@@ -1,15 +1,15 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { refreshable } from "../lib/with-cache";
-import { toolText } from "../lib/tool-result";
-import { basisSection, type Basis } from "../lib/render-basis";
-import { InvalidInputError } from "../lib/invalid-input-error";
-import { resolveWindow } from "../lib/google/gsc-dates";
-import { fetchRows, gscDatesSchema, readAgain } from "../lib/google/gsc-tool-shape";
-import { isPlatformProperty, platformLabel } from "../lib/google/property";
-import { ctrText, keyOf, metricsOf, positionText } from "../lib/google/gsc-analysis";
-import type { GoogleReader, GscProperty } from "../lib/google/reader";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { refreshable } from "@/lib/with-cache";
+import { toolText } from "@/lib/tool-result";
+import { basisSection, type Basis } from "@/lib/render-basis";
+import { InvalidInputError } from "@/lib/invalid-input-error";
+import { resolveWindow } from "@/lib/google/gsc-dates";
+import { fetchRows, gscDatesSchema, readAgain } from "@/lib/google/gsc-tool-shape";
+import { isPlatformProperty, platformLabel } from "@/lib/google/property";
+import { ctrText, keyOf, metricsOf, positionText } from "@/lib/google/gsc-analysis";
+import type { GoogleReader, GscProperty } from "@/lib/google/reader";
 
 export const schema = {
   ...refreshable,

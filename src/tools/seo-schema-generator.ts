@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { generateSchema, type SchemaType } from "../lib/schema-generator";
-import { type SchemaDataByType } from "../lib/schema-types";
-import { isRecord } from "../lib/type-guards";
-import { InvalidInputError } from "../lib/invalid-input-error";
-import { defineTool } from "../lib/define-tool";
-import { toolText } from "../lib/tool-result";
+import { generateSchema, type SchemaType } from "@/lib/schema-generator";
+import { type SchemaDataByType } from "@/lib/schema-types";
+import { isRecord } from "@/lib/type-guards";
+import { InvalidInputError } from "@/lib/invalid-input-error";
+import { defineTool } from "@/lib/define-tool";
+import { toolText } from "@/lib/tool-result";
 
 /**
  * The field names `generateSchema` can actually read, across all ten types.

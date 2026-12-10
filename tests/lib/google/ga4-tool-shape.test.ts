@@ -9,7 +9,7 @@ import { registerSite, rememberGoogleProperty } from "@/lib/sites";
 import { InvalidInputError } from "@/lib/invalid-input-error";
 import { DB_PATH_VARIABLE } from "@/lib/db/database";
 import { resetPersistence } from "@/lib/db/runtime";
-import { useTempDatabase } from "../../helpers/temp-database";
+import { useTempDatabase } from "@tests/helpers/temp-database";
 
 /**
  * The invariant this file exists to keep: **a GA4 Tool cannot forget the lag

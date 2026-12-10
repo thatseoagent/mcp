@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { analyzeRobotsTxt, type AiCrawlerPurpose } from "../lib/analyzers/robots-analyzer";
-import { USAGE_CATEGORIES } from "../lib/analyzers/robots-ruleset";
-import { defineCachedTool } from "../lib/define-tool";
-import { domainFromUrl, refreshable } from "../lib/with-cache";
-import { unwrap } from "../lib/type-guards";
-import { toolText } from "../lib/tool-result";
-import { withheld } from "../lib/render-list";
+import { analyzeRobotsTxt, type AiCrawlerPurpose } from "@/lib/analyzers/robots-analyzer";
+import { USAGE_CATEGORIES } from "@/lib/analyzers/robots-ruleset";
+import { defineCachedTool } from "@/lib/define-tool";
+import { domainFromUrl, refreshable } from "@/lib/with-cache";
+import { unwrap } from "@/lib/type-guards";
+import { toolText } from "@/lib/tool-result";
+import { withheld } from "@/lib/render-list";
 
 export const schema = {
   ...refreshable,

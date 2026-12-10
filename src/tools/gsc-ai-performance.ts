@@ -1,18 +1,18 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { toolText } from "../lib/tool-result";
-import { basisSection } from "../lib/render-basis";
-import { withheld } from "../lib/render-list";
-import { fetchRows, gscWindowSchema, readAgain } from "../lib/google/gsc-tool-shape";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { toolText } from "@/lib/tool-result";
+import { basisSection } from "@/lib/render-basis";
+import { withheld } from "@/lib/render-list";
+import { fetchRows, gscWindowSchema, readAgain } from "@/lib/google/gsc-tool-shape";
 import {
   beforeGenerativeAiData,
   generativeAiWindow,
   GENERATIVE_AI_TYPES,
-} from "../lib/google/generative-ai-scope";
-import { ctrText, metricsOf, percentOf } from "../lib/google/gsc-analysis";
-import { joinByPage } from "../lib/google/surface-join";
-import type { GoogleReader } from "../lib/google/reader";
+} from "@/lib/google/generative-ai-scope";
+import { ctrText, metricsOf, percentOf } from "@/lib/google/gsc-analysis";
+import { joinByPage } from "@/lib/google/surface-join";
+import type { GoogleReader } from "@/lib/google/reader";
 
 export const schema = {
   ...gscWindowSchema,

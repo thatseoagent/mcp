@@ -6,7 +6,7 @@
  * `bing.com` is absent is a correction somebody had to make after shipping the
  * mistake.
  */
-import { hostKey } from "../url-match";
+import { hostKey } from "@/lib/url-match";
 
 /**
  * The medium GA4 assigns when it recognises the referrer as an AI assistant.

@@ -4,8 +4,8 @@ import { fakeGoogleReader } from "@/lib/google/fake-reader";
 import type { SearchAnalyticsRow, UrlInspection } from "@/lib/google/reader";
 import { UpstreamApiError } from "@/lib/upstream-api-error";
 import { resetPersistence } from "@/lib/db/runtime";
-import { restoreFetch, serve } from "../helpers/serve";
-import { WINDOW, expectClean, row, textOf } from "../helpers/site-tools";
+import { restoreFetch, serve } from "@tests/helpers/serve";
+import { WINDOW, expectClean, row, textOf } from "@tests/helpers/site-tools";
 
 afterEach(() => {
   restoreFetch();

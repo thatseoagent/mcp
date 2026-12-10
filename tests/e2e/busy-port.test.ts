@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { createServer, type Server } from "node:net";
 import { existsSync, renameSync } from "node:fs";
 import path from "node:path";
-import { HTTP_HOST, HTTP_PORT } from "../../src/lib/server-address";
+import { HTTP_HOST, HTTP_PORT } from "@/lib/server-address";
 
 /**
  * What an Operator meets when something else already holds the port.

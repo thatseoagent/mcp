@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import seoSchemaDetection from "@/tools/seo-schema-detection";
-import { serve } from "../helpers/serve";
+import { serve } from "@tests/helpers/serve";
 import { resetAllSingleFlightCaches } from "@/lib/single-flight";
 
 const originalFetch = globalThis.fetch;

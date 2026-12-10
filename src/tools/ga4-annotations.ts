@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { toolText } from "../lib/tool-result";
-import { withheld } from "../lib/render-list";
-import { InvalidInputError } from "../lib/invalid-input-error";
-import { ga4Window, ga4WindowSchema, resolveGa4Date } from "../lib/google/ga4-tool-shape";
-import type { Ga4Annotation, Ga4Date, GoogleReader } from "../lib/google/reader";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { toolText } from "@/lib/tool-result";
+import { withheld } from "@/lib/render-list";
+import { InvalidInputError } from "@/lib/invalid-input-error";
+import { ga4Window, ga4WindowSchema, resolveGa4Date } from "@/lib/google/ga4-tool-shape";
+import type { Ga4Annotation, Ga4Date, GoogleReader } from "@/lib/google/reader";
 
 export const schema = {
   ...ga4WindowSchema,

@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { analyzeOnPageSeo } from "../lib/analyzers/onpage-seo";
-import { defineCachedTool } from "../lib/define-tool";
-import { domainFromUrl, refreshable } from "../lib/with-cache";
-import { toolText } from "../lib/tool-result";
-import { withheld } from "../lib/render-list";
-import { notCheckedSection } from "../lib/render-basis";
+import { analyzeOnPageSeo } from "@/lib/analyzers/onpage-seo";
+import { defineCachedTool } from "@/lib/define-tool";
+import { domainFromUrl, refreshable } from "@/lib/with-cache";
+import { toolText } from "@/lib/tool-result";
+import { withheld } from "@/lib/render-list";
+import { notCheckedSection } from "@/lib/render-basis";
 
 export const schema = {
   ...refreshable,

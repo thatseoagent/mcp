@@ -6,7 +6,7 @@ import { readMonths, readSeries, metricsWithHistory } from "@/lib/metric-history
 import { listPageAudits, findPageAudit, savePageAudit } from "@/lib/page-audits";
 import { resetPersistence } from "@/lib/db/runtime";
 import { DB_PATH_VARIABLE } from "@/lib/db/database";
-import { useTempDatabase } from "../../helpers/temp-database";
+import { useTempDatabase } from "@tests/helpers/temp-database";
 
 /**
  * The invariant this file exists to keep: **what a repository does with no

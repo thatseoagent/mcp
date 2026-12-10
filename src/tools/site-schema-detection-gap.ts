@@ -1,21 +1,21 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { toolText } from "../lib/tool-result";
-import { fetchRows, gscWindowSchema } from "../lib/google/gsc-tool-shape";
-import type { GoogleReader } from "../lib/google/reader";
-import { busiest, inspectPages, readPages, sampleNote, SAMPLE_SIZE } from "../lib/google/busiest-pages";
-import { getSchemaTypes } from "../lib/analyzers/json-ld-graph";
-import type { ParsedPage } from "../lib/analyzers/parsed-page";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { toolText } from "@/lib/tool-result";
+import { fetchRows, gscWindowSchema } from "@/lib/google/gsc-tool-shape";
+import type { GoogleReader } from "@/lib/google/reader";
+import { busiest, inspectPages, readPages, sampleNote, SAMPLE_SIZE } from "@/lib/google/busiest-pages";
+import { getSchemaTypes } from "@/lib/analyzers/json-ld-graph";
+import type { ParsedPage } from "@/lib/analyzers/parsed-page";
 import {
   detectedRichResults,
   expectsRichResult,
   producedBy,
   RETIRED_TYPES,
   schemaTypesFor,
-} from "../lib/rich-result-types";
-import { capped } from "../lib/render-list";
-import { basisSection, notCheckedSection, type NotChecked } from "../lib/render-basis";
+} from "@/lib/rich-result-types";
+import { capped } from "@/lib/render-list";
+import { basisSection, notCheckedSection, type NotChecked } from "@/lib/render-basis";
 
 /** Pages compared when the caller does not say. */
 const DEFAULT_PAGES = 10;

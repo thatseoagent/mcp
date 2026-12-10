@@ -79,13 +79,13 @@ import { summarise, type InspectionSummary } from "./inspection-report";
 import { totalsOf } from "./gsc-analysis";
 import type { FetchedRows } from "./gsc-tool-shape";
 import type { SearchAnalyticsRow, SearchConsoleReader, UrlInspection } from "./reader";
-import { UpstreamApiError } from "../upstream-api-error";
-import { MissingConfigError } from "../required-config";
-import { logError } from "../log";
-import type { NotChecked } from "../render-basis";
-import { fetchAuditablePage } from "../page-reachability";
-import { RobotsDisallowedError, ROBOTS_REFUSAL } from "../robots-gate";
-import { readPage, type ParsedPage } from "../analyzers/parsed-page";
+import { UpstreamApiError } from "@/lib/upstream-api-error";
+import { MissingConfigError } from "@/lib/required-config";
+import { logError } from "@/lib/log";
+import type { NotChecked } from "@/lib/render-basis";
+import { fetchAuditablePage } from "@/lib/page-reachability";
+import { RobotsDisallowedError, ROBOTS_REFUSAL } from "@/lib/robots-gate";
+import { readPage, type ParsedPage } from "@/lib/analyzers/parsed-page";
 
 // ── 1. Which pages ───────────────────────────────────────────────────────────
 

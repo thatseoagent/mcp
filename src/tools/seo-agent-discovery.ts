@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { auditAgentDiscovery } from "../lib/analyzers/agent-discovery";
-import { checksToFix, renderCheckSection } from "../lib/render-scored-checks";
-import { defineCachedTool } from "../lib/define-tool";
-import { domainFromUrl, refreshable } from "../lib/with-cache";
-import { unwrap } from "../lib/type-guards";
-import { toolText } from "../lib/tool-result";
+import { auditAgentDiscovery } from "@/lib/analyzers/agent-discovery";
+import { checksToFix, renderCheckSection } from "@/lib/render-scored-checks";
+import { defineCachedTool } from "@/lib/define-tool";
+import { domainFromUrl, refreshable } from "@/lib/with-cache";
+import { unwrap } from "@/lib/type-guards";
+import { toolText } from "@/lib/tool-result";
 
 export const schema = {
   ...refreshable,

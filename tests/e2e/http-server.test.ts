@@ -21,7 +21,7 @@ const DIST = path.resolve(__dirname, "../../dist/http.js");
  * this server depends on to be reachable at all.
  */
 const LAUNCHER = path.resolve(__dirname, "../../scripts/start.mjs");
-import { MCP_URL, HTTP_HOST, HTTP_PORT } from "../../src/lib/server-address";
+import { MCP_URL, HTTP_HOST, HTTP_PORT } from "@/lib/server-address";
 
 let server: ChildProcess;
 let stderr = "";

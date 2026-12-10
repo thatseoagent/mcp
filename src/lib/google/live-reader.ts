@@ -21,7 +21,7 @@
  * hands out a stale one — and nothing is cached here that could go stale in the
  * first place. See `reader.ts` on why there is no ambient auth state.
  */
-import { UpstreamApiError } from "../upstream-api-error";
+import { UpstreamApiError } from "@/lib/upstream-api-error";
 import { accessToken } from "./oauth";
 import type {
   AnalyticsAdminReader,

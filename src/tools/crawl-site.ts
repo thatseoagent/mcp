@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { crawlSite, type PageResult } from "../lib/crawlers/site-crawler";
-import { defineCachedTool } from "../lib/define-tool";
-import { domainFromUrl, refreshable } from "../lib/with-cache";
-import { notCheckedSection, type NotChecked } from "../lib/render-basis";
-import { toolText } from "../lib/tool-result";
-import { capped, withheld } from "../lib/render-list";
+import { crawlSite, type PageResult } from "@/lib/crawlers/site-crawler";
+import { defineCachedTool } from "@/lib/define-tool";
+import { domainFromUrl, refreshable } from "@/lib/with-cache";
+import { notCheckedSection, type NotChecked } from "@/lib/render-basis";
+import { toolText } from "@/lib/tool-result";
+import { capped, withheld } from "@/lib/render-list";
 
 /**
  * How many pages a crawl walks when the caller does not say.

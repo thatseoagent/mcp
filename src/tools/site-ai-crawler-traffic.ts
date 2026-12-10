@@ -1,27 +1,27 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { DEFAULT_DAYS, ga4PropertySchema, ga4Window } from "../lib/google/ga4-tool-shape";
-import { aiReferred, REFERRER_ONLY_CAVEAT } from "../lib/google/traffic-segments";
-import type { GoogleReader } from "../lib/google/reader";
-import { AI_CRAWLERS, type AiCrawlerPurpose } from "../lib/ai-crawlers";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { DEFAULT_DAYS, ga4PropertySchema, ga4Window } from "@/lib/google/ga4-tool-shape";
+import { aiReferred, REFERRER_ONLY_CAVEAT } from "@/lib/google/traffic-segments";
+import type { GoogleReader } from "@/lib/google/reader";
+import { AI_CRAWLERS, type AiCrawlerPurpose } from "@/lib/ai-crawlers";
 import {
   ASSISTANT_OPERATORS,
   operatorForSource,
   type AssistantOperator,
-} from "../lib/ai-assistant-operators";
+} from "@/lib/ai-assistant-operators";
 import {
   NO_ROBOTS,
   parseRobots,
   USAGE_CATEGORIES,
   type RobotsRuleset,
-} from "../lib/analyzers/robots-ruleset";
-import { readWellKnown } from "../lib/well-known";
-import { siteOrigin } from "../lib/url-match";
-import { domainFromUrl } from "../lib/with-cache";
-import { toolText } from "../lib/tool-result";
-import { capped } from "../lib/render-list";
-import { basisSection, notCheckedSection } from "../lib/render-basis";
+} from "@/lib/analyzers/robots-ruleset";
+import { readWellKnown } from "@/lib/well-known";
+import { siteOrigin } from "@/lib/url-match";
+import { domainFromUrl } from "@/lib/with-cache";
+import { toolText } from "@/lib/tool-result";
+import { capped } from "@/lib/render-list";
+import { basisSection, notCheckedSection } from "@/lib/render-basis";
 
 export const schema = {
   ...ga4PropertySchema,

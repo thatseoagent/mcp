@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import aiVisibilityScore from "@/tools/ai-visibility-score";
-import { serve, type Route } from "../helpers/serve";
+import { serve, type Route } from "@tests/helpers/serve";
 import { resetAllSingleFlightCaches } from "@/lib/single-flight";
 
 const originalFetch = globalThis.fetch;

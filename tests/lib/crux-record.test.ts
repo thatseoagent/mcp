@@ -7,7 +7,7 @@ import {
   readRecord,
 } from "@/lib/crux-record";
 import { readCruxHistory } from "@/lib/crux-history";
-import { requestsOf, serve } from "../helpers/serve";
+import { requestsOf, serve } from "@tests/helpers/serve";
 
 afterEach(() => {
   vi.unstubAllGlobals();

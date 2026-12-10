@@ -28,9 +28,9 @@
  * rows to interpret.
  */
 import { z } from "zod";
-import { refreshable } from "../with-cache";
-import { InvalidInputError } from "../invalid-input-error";
-import { findSite, type Site } from "../sites";
+import { refreshable } from "@/lib/with-cache";
+import { InvalidInputError } from "@/lib/invalid-input-error";
+import { findSite, type Site } from "@/lib/sites";
 import { shiftDate } from "./gsc-dates";
 
 /**

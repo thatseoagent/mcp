@@ -27,7 +27,7 @@
  * one. Persisting it would make the stale window survive restarts, which is the
  * opposite of what an Operator debugging indexing wants.
  */
-import { createSingleFlightCache } from "../single-flight";
+import { createSingleFlightCache } from "@/lib/single-flight";
 import type { SearchConsoleReader, UrlInspection } from "./reader";
 
 /** How long one URL's verdict is reused. See the module header for why an hour. */

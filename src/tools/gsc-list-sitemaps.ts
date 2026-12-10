@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { refreshable } from "../lib/with-cache";
-import { toolText } from "../lib/tool-result";
-import { requireWebsiteProperty, withPropertyFallback } from "../lib/google/property";
-import { renderSitemap } from "../lib/google/sitemap-report";
-import type { GoogleReader } from "../lib/google/reader";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { refreshable } from "@/lib/with-cache";
+import { toolText } from "@/lib/tool-result";
+import { requireWebsiteProperty, withPropertyFallback } from "@/lib/google/property";
+import { renderSitemap } from "@/lib/google/sitemap-report";
+import type { GoogleReader } from "@/lib/google/reader";
 
 export const schema = {
   ...refreshable,

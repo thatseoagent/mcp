@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eeatOf } from "../../helpers/eeat";
+import { eeatOf } from "@tests/helpers/eeat";
 
 /**
  * #341: checks that answered **yes** on evidence that proves nothing.

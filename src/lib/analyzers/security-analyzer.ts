@@ -3,9 +3,9 @@
  * Audits HTTP security headers and provides scoring.
  */
 
-import { type Result, success, failure } from "../type-guards";
+import { type Result, success, failure } from "@/lib/type-guards";
 import { tally, type Scorable, type ScoreStatus } from "./scored-checks";
-import { fetchHeaders, validateUrl } from "../http-client";
+import { fetchHeaders, validateUrl } from "@/lib/http-client";
 
 export interface SecurityHeaders {
   strictTransportSecurity: string | null;

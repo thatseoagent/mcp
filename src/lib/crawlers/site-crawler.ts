@@ -15,12 +15,12 @@
  */
 
 import { load } from "cheerio";
-import { TITLE_LIKELY_TRUNCATED } from "../analyzers/seo-rules";
-import { CRAWLER_USER_AGENT } from "../bot-identity";
-import { visibleTexts } from "../visible-text";
-import { fetchAnyStatus } from "../http-client";
-import { isAllowedByRobots } from "../robots-gate";
-import { urlKey } from "../url-match";
+import { TITLE_LIKELY_TRUNCATED } from "@/lib/analyzers/seo-rules";
+import { CRAWLER_USER_AGENT } from "@/lib/bot-identity";
+import { visibleTexts } from "@/lib/visible-text";
+import { fetchAnyStatus } from "@/lib/http-client";
+import { isAllowedByRobots } from "@/lib/robots-gate";
+import { urlKey } from "@/lib/url-match";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 

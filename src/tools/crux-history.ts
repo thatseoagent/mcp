@@ -9,17 +9,17 @@ import {
   type CruxHistory,
   type CruxSeries,
   type FormFactor,
-} from "../lib/crux-history";
-import { bfcacheHitRate, describeDiagnostics, formatMs, LCP_SUBPARTS } from "../lib/crux-record";
+} from "@/lib/crux-history";
+import { bfcacheHitRate, describeDiagnostics, formatMs, LCP_SUBPARTS } from "@/lib/crux-record";
 import {
   formatVital,
   rateVital,
   vitalLabel,
   type VitalKey,
-} from "../lib/analyzers/vital-thresholds";
-import { defineCachedTool } from "../lib/define-tool";
-import { domainFromUrl, refreshable } from "../lib/with-cache";
-import { toolText } from "../lib/tool-result";
+} from "@/lib/analyzers/vital-thresholds";
+import { defineCachedTool } from "@/lib/define-tool";
+import { domainFromUrl, refreshable } from "@/lib/with-cache";
+import { toolText } from "@/lib/tool-result";
 
 export const schema = {
   ...refreshable,

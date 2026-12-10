@@ -1,14 +1,14 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { refreshable } from "../lib/with-cache";
-import { notCheckedSection } from "../lib/render-basis";
-import { toolText } from "../lib/tool-result";
-import { requireWebsiteProperty, resolvePropertyForUrl, resolveSiteUrl } from "../lib/google/property";
-import { inspectUrlOnce } from "../lib/google/inspection-cache";
-import { canonicalDisagrees, oneLine, summarise } from "../lib/google/inspection-report";
-import { UpstreamApiError } from "../lib/upstream-api-error";
-import type { GoogleReader } from "../lib/google/reader";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { refreshable } from "@/lib/with-cache";
+import { notCheckedSection } from "@/lib/render-basis";
+import { toolText } from "@/lib/tool-result";
+import { requireWebsiteProperty, resolvePropertyForUrl, resolveSiteUrl } from "@/lib/google/property";
+import { inspectUrlOnce } from "@/lib/google/inspection-cache";
+import { canonicalDisagrees, oneLine, summarise } from "@/lib/google/inspection-report";
+import { UpstreamApiError } from "@/lib/upstream-api-error";
+import type { GoogleReader } from "@/lib/google/reader";
 
 /**
  * How many URLs one call will inspect.

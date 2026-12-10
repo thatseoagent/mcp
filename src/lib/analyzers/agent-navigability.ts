@@ -49,8 +49,8 @@ import {
   type CheckSource,
 } from "./check-source";
 import { tally, type Scorable } from "./scored-checks";
-import { readableDocument } from "../visible-text";
-import { validateUrl } from "../http-client";
+import { readableDocument } from "@/lib/visible-text";
+import { validateUrl } from "@/lib/http-client";
 import {
   couldNotRun,
   curl,
@@ -62,7 +62,7 @@ import {
   type Landing,
   type Probe,
 } from "./agent-probe";
-import { failure, success, type Result } from "../type-guards";
+import { failure, success, type Result } from "@/lib/type-guards";
 
 /**
  * The path we ask for in order to be told it does not exist.

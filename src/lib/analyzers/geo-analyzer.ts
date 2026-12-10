@@ -165,10 +165,10 @@ import { REMOVES_FROM_INDEX } from "./technical-requirements";
 import { findNodeInAll, findNodeWith, flattenJsonLd } from "./json-ld-graph";
 import { tally, notScored, type Scorable } from "./scored-checks";
 import { parseRobots } from "./robots-ruleset";
-import { TRAINING_CRAWLERS } from "../ai-crawlers";
-import { answered, textOrEmpty, type WellKnownRead } from "../well-known";
-import type { SitemapListing } from "../site-sitemap";
-import { countWords } from "../text-analyzer";
+import { TRAINING_CRAWLERS } from "@/lib/ai-crawlers";
+import { answered, textOrEmpty, type WellKnownRead } from "@/lib/well-known";
+import type { SitemapListing } from "@/lib/site-sitemap";
+import { countWords } from "@/lib/text-analyzer";
 import {
   countQuestionHeadings,
   arrivedInStaticHtml,
@@ -182,7 +182,7 @@ import {
 import { SUPPORTED_LANGUAGES } from "./answer-patterns";
 import { getSchemaTypes } from "./json-ld-graph";
 import type { ParsedPage } from "./parsed-page";
-import type { KnowledgeGraphMatch } from "../knowledge-graph";
+import type { KnowledgeGraphMatch } from "@/lib/knowledge-graph";
 
 
 

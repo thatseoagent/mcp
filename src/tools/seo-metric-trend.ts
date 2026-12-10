@@ -1,19 +1,19 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineCachedTool } from "../lib/define-tool";
-import { refreshable } from "../lib/with-cache";
-import { toolText } from "../lib/tool-result";
-import { persistenceStatus } from "../lib/db/runtime";
-import { findSite, NoDatabaseError } from "../lib/sites";
-import { InvalidInputError } from "../lib/invalid-input-error";
+import { defineCachedTool } from "@/lib/define-tool";
+import { refreshable } from "@/lib/with-cache";
+import { toolText } from "@/lib/tool-result";
+import { persistenceStatus } from "@/lib/db/runtime";
+import { findSite, NoDatabaseError } from "@/lib/sites";
+import { InvalidInputError } from "@/lib/invalid-input-error";
 import {
   METRICS,
   metricsWithHistory,
   movementOf,
   readMonths,
   type Movement,
-} from "../lib/metric-history";
-import { withheld } from "../lib/render-list";
+} from "@/lib/metric-history";
+import { withheld } from "@/lib/render-list";
 
 export const schema = {
   ...refreshable,

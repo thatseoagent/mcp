@@ -1,4 +1,4 @@
-import { parseLanguageCode, getLanguageName } from "../language-validator";
+import { parseLanguageCode, getLanguageName } from "@/lib/language-validator";
 
 /**
  * The phrasings a check looks for, per language.

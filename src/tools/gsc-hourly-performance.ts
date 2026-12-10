@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { refreshable } from "../lib/with-cache";
-import { toolText } from "../lib/tool-result";
-import { fetchRows } from "../lib/google/gsc-tool-shape";
-import { HOURLY_RETENTION_DAYS, hourlyWindow } from "../lib/google/gsc-dates";
-import { hourlyReadings, type HourReading } from "../lib/google/gsc-analysis";
-import type { GoogleReader } from "../lib/google/reader";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { refreshable } from "@/lib/with-cache";
+import { toolText } from "@/lib/tool-result";
+import { fetchRows } from "@/lib/google/gsc-tool-shape";
+import { HOURLY_RETENTION_DAYS, hourlyWindow } from "@/lib/google/gsc-dates";
+import { hourlyReadings, type HourReading } from "@/lib/google/gsc-analysis";
+import type { GoogleReader } from "@/lib/google/reader";
 
 export const schema = {
   ...refreshable,

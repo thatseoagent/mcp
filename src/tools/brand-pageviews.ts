@@ -6,12 +6,12 @@ import {
   readPageviews,
   type ArticleLookup,
   type PageviewPoint,
-} from "../lib/wikimedia-pageviews";
-import { InvalidInputError } from "../lib/invalid-input-error";
-import { defineCachedTool } from "../lib/define-tool";
-import { refreshable } from "../lib/with-cache";
-import { toolText } from "../lib/tool-result";
-import { capped } from "../lib/render-list";
+} from "@/lib/wikimedia-pageviews";
+import { InvalidInputError } from "@/lib/invalid-input-error";
+import { defineCachedTool } from "@/lib/define-tool";
+import { refreshable } from "@/lib/with-cache";
+import { toolText } from "@/lib/tool-result";
+import { capped } from "@/lib/render-list";
 
 /** A Wikipedia edition's subdomain: `en`, `es`, `pt`, `zh-yue`, `simple`. */
 const EDITION = /^[a-z]{2,3}(?:-[a-z]{2,8})*$|^simple$/;

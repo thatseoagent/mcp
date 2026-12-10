@@ -4,16 +4,16 @@
  */
 
 import { load, type CheerioAPI } from "cheerio";
-import { fetchHtml, validateUrl } from "../http-client";
+import { fetchHtml, validateUrl } from "@/lib/http-client";
 import {
   analyzeText,
   calculateFleschReadingEase,
   calculateFleschKincaidGrade,
   interpretFleschScore,
   calculateLexicalDensity,
-} from "../text-analyzer";
-import { type Result, success, failure } from "../type-guards";
-import { readableDocument, type ReadableDocument } from "../visible-text";
+} from "@/lib/text-analyzer";
+import { type Result, success, failure } from "@/lib/type-guards";
+import { readableDocument, type ReadableDocument } from "@/lib/visible-text";
 import { annotate, HEADING_ACCESSIBILITY, type CheckSource } from "./check-source";
 
 /**

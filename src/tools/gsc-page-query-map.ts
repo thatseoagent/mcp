@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { toolText } from "../lib/tool-result";
-import { fetchRows, gscWindowSchema } from "../lib/google/gsc-tool-shape";
-import { keyOf, positionOf, totalsOf } from "../lib/google/gsc-analysis";
-import type { GoogleReader, SearchAnalyticsRow } from "../lib/google/reader";
-import { withheld } from "../lib/render-list";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { toolText } from "@/lib/tool-result";
+import { fetchRows, gscWindowSchema } from "@/lib/google/gsc-tool-shape";
+import { keyOf, positionOf, totalsOf } from "@/lib/google/gsc-analysis";
+import type { GoogleReader, SearchAnalyticsRow } from "@/lib/google/reader";
+import { withheld } from "@/lib/render-list";
 
 export const schema = {
   ...gscWindowSchema,

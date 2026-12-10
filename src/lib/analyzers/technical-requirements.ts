@@ -37,7 +37,7 @@ import { type CheerioAPI } from "cheerio";
 import type { ParsedPage } from "./parsed-page";
 
 import { parseRobots } from "./robots-ruleset";
-import { describeHttpStatus } from "../describe-http-status";
+import { describeHttpStatus } from "@/lib/describe-http-status";
 
 /** The crawler the first check is about. */
 const GOOGLEBOT = "Googlebot";

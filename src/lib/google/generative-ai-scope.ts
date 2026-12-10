@@ -10,7 +10,7 @@
  * announcement: "Pull clicks, impressions, and CTR by page, country, device, or
  * date", and "query-level breakdowns aren't included".
  */
-import { InvalidInputError } from "../invalid-input-error";
+import { InvalidInputError } from "@/lib/invalid-input-error";
 
 /** The first day Google reports generative AI performance for. */
 export const GENERATIVE_AI_START = "2026-05-18";

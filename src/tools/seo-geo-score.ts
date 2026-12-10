@@ -1,25 +1,25 @@
-import { readOptionalConfig } from "../lib/required-config";
+import { readOptionalConfig } from "@/lib/required-config";
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
 import {
   describeCheck,
   KNOWLEDGE_GRAPH_POINTS,
   scoreGeo,
-} from "../lib/analyzers/geo-analyzer";
-import { readContentAge } from "../lib/analyzers/content-age";
-import { publishingEntity } from "../lib/analyzers/publishing-entity";
-import { readPage } from "../lib/analyzers/parsed-page";
-import { checkTechnicalRequirements } from "../lib/analyzers/technical-requirements";
-import { fetchAuditablePage, refusalText } from "../lib/page-reachability";
-import { readWellKnown, textOrEmpty, type WellKnownRead } from "../lib/well-known";
-import { findSitemaps, listingFor, readSitemaps, type SitemapListing } from "../lib/site-sitemap";
-import { lookupKnowledgeGraph, type KnowledgeGraphMatch } from "../lib/knowledge-graph";
-import { renderVerdict } from "../lib/render-check";
-import { renderCoverage } from "../lib/render-scored-checks";
-import { defineCachedTool } from "../lib/define-tool";
-import { domainFromUrl, refreshable } from "../lib/with-cache";
-import { toolError, toolText } from "../lib/tool-result";
-import { hostKey } from "../lib/url-match";
+} from "@/lib/analyzers/geo-analyzer";
+import { readContentAge } from "@/lib/analyzers/content-age";
+import { publishingEntity } from "@/lib/analyzers/publishing-entity";
+import { readPage } from "@/lib/analyzers/parsed-page";
+import { checkTechnicalRequirements } from "@/lib/analyzers/technical-requirements";
+import { fetchAuditablePage, refusalText } from "@/lib/page-reachability";
+import { readWellKnown, textOrEmpty, type WellKnownRead } from "@/lib/well-known";
+import { findSitemaps, listingFor, readSitemaps, type SitemapListing } from "@/lib/site-sitemap";
+import { lookupKnowledgeGraph, type KnowledgeGraphMatch } from "@/lib/knowledge-graph";
+import { renderVerdict } from "@/lib/render-check";
+import { renderCoverage } from "@/lib/render-scored-checks";
+import { defineCachedTool } from "@/lib/define-tool";
+import { domainFromUrl, refreshable } from "@/lib/with-cache";
+import { toolError, toolText } from "@/lib/tool-result";
+import { hostKey } from "@/lib/url-match";
 
 export const schema = {
   ...refreshable,

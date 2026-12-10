@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { analyzeOnPageSeo } from "@/lib/analyzers/onpage-seo";
 import { analyzeContent } from "@/lib/analyzers/content-analyzer";
 import { resetAllSingleFlightCaches } from "@/lib/single-flight";
-import { requestsOf, serve, type ServedRequest } from "../../helpers/serve";
+import { requestsOf, serve, type ServedRequest } from "@tests/helpers/serve";
 
 /**
  * #348. `onpage-seo` was the odd one out on three independent axes, and three

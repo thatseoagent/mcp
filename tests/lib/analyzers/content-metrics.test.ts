@@ -12,8 +12,8 @@
 import { describe, it, expect, afterEach } from "vitest";
 
 import { analyzeContent } from "@/lib/analyzers/content-analyzer";
-import { eeatOf } from "../../helpers/eeat";
-import { serveHtml, restoreFetch } from "../../helpers/serve-html";
+import { eeatOf } from "@tests/helpers/eeat";
+import { serveHtml, restoreFetch } from "@tests/helpers/serve-html";
 
 // `fetchHtml` keeps a 60s module-level cache keyed by URL, so each test serves
 // its fixture from its own URL rather than reading the previous one's body.

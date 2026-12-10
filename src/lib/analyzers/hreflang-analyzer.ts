@@ -6,15 +6,15 @@
 import { load, type CheerioAPI } from "cheerio";
 import pLimit from "p-limit";
 import { XMLParser } from "fast-xml-parser";
-import { type Result, success, failure } from "../type-guards";
+import { type Result, success, failure } from "@/lib/type-guards";
 import { notScored } from "./scored-checks";
-import { urlKey } from "../url-match";
+import { urlKey } from "@/lib/url-match";
 import type { ParsedPage } from "./parsed-page";
-import { fetchAnyStatus, fetchWithTimeout, validateUrl } from "../http-client";
+import { fetchAnyStatus, fetchWithTimeout, validateUrl } from "@/lib/http-client";
 import {
   validateLanguageCode,
   regionCodeMistakenForLanguage,
-} from "../language-validator";
+} from "@/lib/language-validator";
 
 export interface HreflangTag {
   lang: string;

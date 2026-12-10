@@ -5,7 +5,7 @@ import { fakeGoogleReader, FAKE_GSC_PROPERTIES } from "@/lib/google/fake-reader"
 import { findSite, listSites, registerSite } from "@/lib/sites";
 import { resetPersistence } from "@/lib/db/runtime";
 import { DB_PATH_VARIABLE } from "@/lib/db/database";
-import { useTempDatabase } from "../helpers/temp-database";
+import { useTempDatabase } from "@tests/helpers/temp-database";
 
 let temp: ReturnType<typeof useTempDatabase> | null = null;
 

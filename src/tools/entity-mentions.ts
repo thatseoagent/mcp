@@ -1,18 +1,18 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { notScored } from "../lib/analyzers/scored-checks";
-import { extractJsonLd } from "../lib/analyzers/json-ld-graph";
-import { publishingEntity, isDeclared } from "../lib/analyzers/publishing-entity";
-import { pageLanguage } from "../lib/analyzers/page-language";
-import { fetchHtml } from "../lib/http-client";
-import { PageFetchError } from "../lib/page-fetch-error";
-import { readWellKnown } from "../lib/well-known";
-import { lookupWikidata } from "../lib/wikidata-check";
-import { defineCachedTool } from "../lib/define-tool";
-import { domainFromUrl, refreshable } from "../lib/with-cache";
-import { toolError, toolText } from "../lib/tool-result";
-import { lookupWikipedia } from "../lib/wikipedia-check";
-import { lookupReddit } from "../lib/reddit-check";
+import { notScored } from "@/lib/analyzers/scored-checks";
+import { extractJsonLd } from "@/lib/analyzers/json-ld-graph";
+import { publishingEntity, isDeclared } from "@/lib/analyzers/publishing-entity";
+import { pageLanguage } from "@/lib/analyzers/page-language";
+import { fetchHtml } from "@/lib/http-client";
+import { PageFetchError } from "@/lib/page-fetch-error";
+import { readWellKnown } from "@/lib/well-known";
+import { lookupWikidata } from "@/lib/wikidata-check";
+import { defineCachedTool } from "@/lib/define-tool";
+import { domainFromUrl, refreshable } from "@/lib/with-cache";
+import { toolError, toolText } from "@/lib/tool-result";
+import { lookupWikipedia } from "@/lib/wikipedia-check";
+import { lookupReddit } from "@/lib/reddit-check";
 
 export const schema = {
   ...refreshable,

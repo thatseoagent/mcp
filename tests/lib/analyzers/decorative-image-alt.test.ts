@@ -11,7 +11,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 
 import { analyzeOnPageSeo } from "@/lib/analyzers/onpage-seo";
-import { serveHtml, restoreFetch } from "../../helpers/serve-html";
+import { serveHtml, restoreFetch } from "@tests/helpers/serve-html";
 
 // analyzeOnPageSeo caches by URL, so every case serves its fixture from its own.
 const url = (name: string) => `https://thatseoagent.com/en/alt-${name}`;

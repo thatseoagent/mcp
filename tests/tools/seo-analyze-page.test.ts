@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import seoAnalyzePage from "@/tools/seo-analyze-page";
-import { serve } from "../helpers/serve";
+import { serve } from "@tests/helpers/serve";
 import { resetAllSingleFlightCaches } from "@/lib/single-flight";
 
 /**

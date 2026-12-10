@@ -1,15 +1,15 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineCachedTool } from "../lib/define-tool";
-import { refreshable } from "../lib/with-cache";
-import { toolText } from "../lib/tool-result";
-import { persistenceStatus } from "../lib/db/runtime";
-import { NoDatabaseError, registerSite } from "../lib/sites";
-import { normaliseAuditUrl, savePageAudit } from "../lib/page-audits";
-import { hostKey } from "../lib/url-match";
-import { analyzeOnPageSeo } from "../lib/analyzers/onpage-seo";
-import { analyzeSecurityHeaders } from "../lib/analyzers/security-analyzer";
-import { notCheckedSection, type NotChecked } from "../lib/render-basis";
+import { defineCachedTool } from "@/lib/define-tool";
+import { refreshable } from "@/lib/with-cache";
+import { toolText } from "@/lib/tool-result";
+import { persistenceStatus } from "@/lib/db/runtime";
+import { NoDatabaseError, registerSite } from "@/lib/sites";
+import { normaliseAuditUrl, savePageAudit } from "@/lib/page-audits";
+import { hostKey } from "@/lib/url-match";
+import { analyzeOnPageSeo } from "@/lib/analyzers/onpage-seo";
+import { analyzeSecurityHeaders } from "@/lib/analyzers/security-analyzer";
+import { notCheckedSection, type NotChecked } from "@/lib/render-basis";
 
 export const schema = {
   ...refreshable,

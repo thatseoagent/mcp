@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import seoRobotsValidator from "@/tools/seo-robots-validator";
-import { serve } from "../helpers/serve";
+import { serve } from "@tests/helpers/serve";
 
 /**
  * What the agent is told, which is the only thing it can act on.

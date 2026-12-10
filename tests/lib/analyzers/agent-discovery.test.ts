@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { auditAgentDiscovery, type AgentDiscoveryResult } from "@/lib/analyzers/agent-discovery";
 import { tally } from "@/lib/analyzers/scored-checks";
 import { unwrap } from "@/lib/type-guards";
-import { serve, restoreFetch, type FetchMock, type Route } from "../../helpers/serve";
+import { serve, restoreFetch, type FetchMock, type Route } from "@tests/helpers/serve";
 
 /**
  * The discovery tier, through its own interface.

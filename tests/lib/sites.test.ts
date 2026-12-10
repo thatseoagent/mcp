@@ -8,7 +8,7 @@ import {
 } from "@/lib/sites";
 import { database, resetPersistence } from "@/lib/db/runtime";
 import { DB_PATH_VARIABLE } from "@/lib/db/database";
-import { useTempDatabase } from "../helpers/temp-database";
+import { useTempDatabase } from "@tests/helpers/temp-database";
 
 let temp: ReturnType<typeof useTempDatabase> | null = null;
 

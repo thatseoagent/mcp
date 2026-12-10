@@ -1,8 +1,8 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import crawlSiteTool, { clampPages, DEFAULT_PAGES, PAGE_CEILING } from "@/tools/crawl-site";
 import { CRAWLER_USER_AGENT } from "@/lib/bot-identity";
-import { expectPacedStarts } from "../helpers/pacing";
-import { serve, type Route } from "../helpers/serve";
+import { expectPacedStarts } from "@tests/helpers/pacing";
+import { serve, type Route } from "@tests/helpers/serve";
 
 const originalFetch = globalThis.fetch;
 

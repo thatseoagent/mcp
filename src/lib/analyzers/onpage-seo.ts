@@ -1,8 +1,8 @@
 import { type CheerioAPI } from "cheerio";
-import { fetchHtml } from "../http-client";
+import { fetchHtml } from "@/lib/http-client";
 import { readPage } from "./parsed-page";
 import { declaredLanguage } from "./page-language";
-import { countWords } from "../text-analyzer";
+import { countWords } from "@/lib/text-analyzer";
 import { arrivedInStaticHtml } from "./content-signals";
 import { annotate, GOOGLE_SAYS, agentOperability } from "./check-source";
 import { auditAgentOperability, type AgentOperabilityResult } from "./agent-operability";

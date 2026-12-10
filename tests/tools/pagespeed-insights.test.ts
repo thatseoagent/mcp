@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import pagespeedInsights from "@/tools/pagespeed-insights";
 import { resetAllSingleFlightCaches } from "@/lib/single-flight";
-import { serve, type Route } from "../helpers/serve";
+import { serve, type Route } from "@tests/helpers/serve";
 
 afterEach(() => {
   vi.unstubAllGlobals();

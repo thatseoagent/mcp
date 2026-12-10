@@ -11,17 +11,17 @@ import {
   type PrefixRead,
   type UrlHistory,
   type Window,
-} from "../lib/wayback-cdx";
-import { fetchAnyStatus } from "../lib/http-client";
-import { PageFetchError } from "../lib/page-fetch-error";
-import { RobotsDisallowedError, ROBOTS_REFUSAL } from "../lib/robots-gate";
-import { CrawlBudgetError } from "../lib/crawl-pacing";
-import { InvalidInputError } from "../lib/invalid-input-error";
-import { defineCachedTool } from "../lib/define-tool";
-import { domainFromUrl, refreshable } from "../lib/with-cache";
-import { toolText } from "../lib/tool-result";
-import { capped } from "../lib/render-list";
-import { basisSection, notCheckedSection, type NotChecked } from "../lib/render-basis";
+} from "@/lib/wayback-cdx";
+import { fetchAnyStatus } from "@/lib/http-client";
+import { PageFetchError } from "@/lib/page-fetch-error";
+import { RobotsDisallowedError, ROBOTS_REFUSAL } from "@/lib/robots-gate";
+import { CrawlBudgetError } from "@/lib/crawl-pacing";
+import { InvalidInputError } from "@/lib/invalid-input-error";
+import { defineCachedTool } from "@/lib/define-tool";
+import { domainFromUrl, refreshable } from "@/lib/with-cache";
+import { toolText } from "@/lib/tool-result";
+import { capped } from "@/lib/render-list";
+import { basisSection, notCheckedSection, type NotChecked } from "@/lib/render-basis";
 
 /** `YYYY`, `YYYYMM` or `YYYYMMDD` — what the CDX server accepts as a partial timestamp. */
 const PARTIAL_DATE = /^\d{4}(?:\d{2}(?:\d{2})?)?$/;

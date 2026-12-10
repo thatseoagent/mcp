@@ -18,7 +18,7 @@ import {
 } from "@/lib/analyzers/geo-analyzer";
 import { getSchemaTypes } from "@/lib/analyzers/json-ld-graph";
 import type { PageKind } from "@/lib/analyzers/page-identity";
-import { page } from "../../helpers/parsed-page";
+import { page } from "@tests/helpers/parsed-page";
 
 /**
  * `scoreAiCrawlerAccess` takes a `WellKnownRead` since #337: a robots.txt we could

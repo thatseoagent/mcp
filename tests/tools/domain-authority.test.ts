@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import domainAuthority from "@/tools/domain-authority";
 import { readBulk } from "@/lib/open-pagerank";
-import { requestsOf, serve } from "../helpers/serve";
+import { requestsOf, serve } from "@tests/helpers/serve";
 
 /**
  * `domain_authority` against the response documented at

@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { auditCrawlability } from "../lib/analyzers/crawlability-analyzer";
-import { defineCachedTool } from "../lib/define-tool";
-import { domainFromUrl, refreshable } from "../lib/with-cache";
-import { unwrap } from "../lib/type-guards";
-import { toolText } from "../lib/tool-result";
-import { notCheckedSection } from "../lib/render-basis";
+import { auditCrawlability } from "@/lib/analyzers/crawlability-analyzer";
+import { defineCachedTool } from "@/lib/define-tool";
+import { domainFromUrl, refreshable } from "@/lib/with-cache";
+import { unwrap } from "@/lib/type-guards";
+import { toolText } from "@/lib/tool-result";
+import { notCheckedSection } from "@/lib/render-basis";
 
 export const schema = {
   ...refreshable,

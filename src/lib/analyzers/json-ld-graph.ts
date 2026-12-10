@@ -20,7 +20,7 @@
  * Nested nodes count too: a `BlogPosting` with an inline `author` Person is
  * declaring both, and a check for Person schema should find it.
  */
-import { isRecord } from "../type-guards";
+import { isRecord } from "@/lib/type-guards";
 
 const NODE_KEYS_TO_WALK = new Set([
   "@graph",

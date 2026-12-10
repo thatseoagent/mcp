@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { lookupWikidata } from "@/lib/wikidata-check";
-import { requestsOf, serve, type FetchMock } from "../helpers/serve";
+import { requestsOf, serve, type FetchMock } from "@tests/helpers/serve";
 
 /** Wikidata's search endpoint answering `body` with `status`. */
 function answer(status: number, body: object | string): FetchMock {

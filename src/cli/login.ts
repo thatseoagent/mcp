@@ -29,12 +29,12 @@
  * about its contents.
  */
 import { spawn } from "node:child_process";
-import { persistenceStatus } from "../lib/db/runtime";
-import { describeScopes } from "../lib/google/scopes";
-import { awaitConsent, exchangeCode } from "../lib/google/login-flow";
-import { consentUrl, createOAuthClient, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } from "../lib/google/oauth";
-import { readTokens, writeTokens } from "../lib/google/tokens";
-import { requireConfig } from "../lib/required-config";
+import { persistenceStatus } from "@/lib/db/runtime";
+import { describeScopes } from "@/lib/google/scopes";
+import { awaitConsent, exchangeCode } from "@/lib/google/login-flow";
+import { consentUrl, createOAuthClient, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } from "@/lib/google/oauth";
+import { readTokens, writeTokens } from "@/lib/google/tokens";
+import { requireConfig } from "@/lib/required-config";
 
 function say(...lines: string[]): void {
   for (const line of lines) process.stdout.write(`${line}\n`);

@@ -1,5 +1,5 @@
 import { load, type CheerioAPI } from "cheerio";
-import { readableDocument, type ReadableDocument } from "../visible-text";
+import { readableDocument, type ReadableDocument } from "@/lib/visible-text";
 import { extractJsonLd, getSchemaTypes } from "./json-ld-graph";
 import { identifyPage, type PageIdentity } from "./page-identity";
 import { pageLanguage } from "./page-language";

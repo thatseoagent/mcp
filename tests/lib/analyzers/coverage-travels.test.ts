@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { tally } from "@/lib/analyzers/scored-checks";
 import { renderCoverage } from "@/lib/render-scored-checks";
-import { eeatOf } from "../../helpers/eeat";
+import { eeatOf } from "@tests/helpers/eeat";
 import { performSecurityChecks } from "@/lib/analyzers/security-analyzer";
 
 /**

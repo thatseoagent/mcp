@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { toolText } from "../lib/tool-result";
-import { withheld } from "../lib/render-list";
-import { InvalidInputError } from "../lib/invalid-input-error";
-import { quotaNotes, readReport, reportBasis, type ReportTable } from "../lib/google/ga4-report";
-import { basisSection } from "../lib/render-basis";
-import { ga4Window, ga4WindowSchema } from "../lib/google/ga4-tool-shape";
-import type { GoogleReader } from "../lib/google/reader";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { toolText } from "@/lib/tool-result";
+import { withheld } from "@/lib/render-list";
+import { InvalidInputError } from "@/lib/invalid-input-error";
+import { quotaNotes, readReport, reportBasis, type ReportTable } from "@/lib/google/ga4-report";
+import { basisSection } from "@/lib/render-basis";
+import { ga4Window, ga4WindowSchema } from "@/lib/google/ga4-tool-shape";
+import type { GoogleReader } from "@/lib/google/reader";
 
 /** GA4's own bounds on a funnel: fewer than two steps is not a funnel, and it takes at most ten. */
 const MIN_STEPS = 2;

@@ -6,11 +6,11 @@ import {
   WEB_RISK_KEY_REQUIREMENT,
   type ThreatType,
   type WebRiskVerdict,
-} from "../lib/web-risk";
-import { validateUrl } from "../lib/http-client";
-import { InvalidInputError } from "../lib/invalid-input-error";
-import { defineTool } from "../lib/define-tool";
-import { toolText } from "../lib/tool-result";
+} from "@/lib/web-risk";
+import { validateUrl } from "@/lib/http-client";
+import { InvalidInputError } from "@/lib/invalid-input-error";
+import { defineTool } from "@/lib/define-tool";
+import { toolText } from "@/lib/tool-result";
 
 /** Google's per-request unit is one URL; ten is a reading depth, stated here. */
 const MAX_URLS = 10;

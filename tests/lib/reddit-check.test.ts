@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { lookupReddit } from "@/lib/reddit-check";
-import { serve } from "../helpers/serve";
+import { serve } from "@tests/helpers/serve";
 
 /**
  * The Reddit lookup's three states: a search that came back empty is evidence,

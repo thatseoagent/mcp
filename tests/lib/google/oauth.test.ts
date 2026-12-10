@@ -31,7 +31,7 @@ import { DB_PATH_VARIABLE } from "@/lib/db/database";
 import { MissingConfigError } from "@/lib/required-config";
 import { accessToken, googleIsConfigured } from "@/lib/google/oauth";
 import { readTokens, writeTokens } from "@/lib/google/tokens";
-import { useTempDatabase } from "../../helpers/temp-database";
+import { useTempDatabase } from "@tests/helpers/temp-database";
 
 let temp: ReturnType<typeof useTempDatabase> | null = null;
 

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { resolveTrustPages, showsTrustPage } from "@/lib/site-trust-pages";
 import { readPage } from "@/lib/analyzers/parsed-page";
-import { serve, serveHtml, restoreFetch } from "../helpers/serve-html";
+import { serve, serveHtml, restoreFetch } from "@tests/helpers/serve-html";
 import { resetAllSingleFlightCaches } from "@/lib/single-flight";
 
 /**

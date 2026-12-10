@@ -8,8 +8,8 @@ import { listRefreshes } from "@/lib/site-refresh";
 import { resetPersistence } from "@/lib/db/runtime";
 import { DB_PATH_VARIABLE } from "@/lib/db/database";
 import { InvalidInputError } from "@/lib/invalid-input-error";
-import { useTempDatabase } from "../helpers/temp-database";
-import { serve } from "../helpers/serve";
+import { useTempDatabase } from "@tests/helpers/temp-database";
+import { serve } from "@tests/helpers/serve";
 
 const originalFetch = globalThis.fetch;
 let temp: ReturnType<typeof useTempDatabase> | null = null;

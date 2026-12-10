@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineCachedTool } from "../lib/define-tool";
-import { refreshable } from "../lib/with-cache";
-import { basisSection } from "../lib/render-basis";
-import { toolText } from "../lib/tool-result";
-import { persistenceStatus } from "../lib/db/runtime";
-import { findSite, NoDatabaseError } from "../lib/sites";
-import { findPageAudit, listPageAudits } from "../lib/page-audits";
-import { InvalidInputError } from "../lib/invalid-input-error";
+import { defineCachedTool } from "@/lib/define-tool";
+import { refreshable } from "@/lib/with-cache";
+import { basisSection } from "@/lib/render-basis";
+import { toolText } from "@/lib/tool-result";
+import { persistenceStatus } from "@/lib/db/runtime";
+import { findSite, NoDatabaseError } from "@/lib/sites";
+import { findPageAudit, listPageAudits } from "@/lib/page-audits";
+import { InvalidInputError } from "@/lib/invalid-input-error";
 
 export const schema = {
   ...refreshable,

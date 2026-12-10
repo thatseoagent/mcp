@@ -16,7 +16,7 @@ import {
 } from "@/lib/analyzers/geo-analyzer";
 import { LABEL } from "@/lib/analyzers/geo-check-labels";
 import type { PageKind } from "@/lib/analyzers/page-identity";
-import { page } from "../../helpers/parsed-page";
+import { page } from "@tests/helpers/parsed-page";
 
 /**
  * A GEO check's label is a key, and nothing was holding the copies together.

@@ -5,7 +5,7 @@ import {
   assertRobotsAllowed,
   isAllowedByRobots,
 } from "@/lib/robots-gate";
-import { serve } from "../helpers/serve";
+import { serve } from "@tests/helpers/serve";
 import { resetAllSingleFlightCaches } from "@/lib/single-flight";
 
 const originalFetch = globalThis.fetch;

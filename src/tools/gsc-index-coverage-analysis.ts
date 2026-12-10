@@ -1,12 +1,12 @@
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineGoogleTool } from "../lib/define-tool";
-import { toolText } from "../lib/tool-result";
-import { fetchRows, gscWindowSchema } from "../lib/google/gsc-tool-shape";
-import { busiest, inspectPages, sampleNote, SAMPLE_SIZE, UNINSPECTED_NOTE } from "../lib/google/busiest-pages";
-import { canonicalDisagrees } from "../lib/google/inspection-report";
-import type { GoogleReader } from "../lib/google/reader";
-import { capped } from "../lib/render-list";
-import { basisSection, notCheckedSection } from "../lib/render-basis";
+import { defineGoogleTool } from "@/lib/define-tool";
+import { toolText } from "@/lib/tool-result";
+import { fetchRows, gscWindowSchema } from "@/lib/google/gsc-tool-shape";
+import { busiest, inspectPages, sampleNote, SAMPLE_SIZE, UNINSPECTED_NOTE } from "@/lib/google/busiest-pages";
+import { canonicalDisagrees } from "@/lib/google/inspection-report";
+import type { GoogleReader } from "@/lib/google/reader";
+import { capped } from "@/lib/render-list";
+import { basisSection, notCheckedSection } from "@/lib/render-basis";
 
 export const schema = gscWindowSchema;
 

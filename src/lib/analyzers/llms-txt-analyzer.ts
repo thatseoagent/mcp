@@ -27,7 +27,7 @@ import {
   coverageOf,
   type LinkAudit,
   type ParsedLinks,
-} from "../llms-txt-links";
+} from "@/lib/llms-txt-links";
 import { notScored, tally, type Scorable, type Tally } from "./scored-checks";
 
 /** What each of the five questions is worth. Equal, and stated once. */

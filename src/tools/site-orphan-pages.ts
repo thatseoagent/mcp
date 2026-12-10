@@ -107,6 +107,7 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
   const fetched = await fetchRows(google.searchConsole, args, {
     dimensions: ["page"],
     title: "ORPHAN AND ZOMBIE CANDIDATES",
+    needsWebsite: "it crawls the site's internal links",
   });
 
   const root = propertyRoot(fetched.property);

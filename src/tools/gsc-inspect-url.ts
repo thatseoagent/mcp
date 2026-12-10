@@ -4,7 +4,7 @@ import { defineGoogleTool } from "../lib/define-tool";
 import { refreshable } from "../lib/with-cache";
 import { basisSection } from "../lib/render-basis";
 import { toolText } from "../lib/tool-result";
-import { resolveSiteUrl } from "../lib/google/property";
+import { requireWebsiteProperty, resolveSiteUrl } from "../lib/google/property";
 import { inspectUrlOnce } from "../lib/google/inspection-cache";
 import { canonicalDisagrees, summarise } from "../lib/google/inspection-report";
 import type { GoogleReader } from "../lib/google/reader";
@@ -60,6 +60,7 @@ export async function handler(
   // an agent handed a URL will do. Resolution is against the properties the
   // account holds, so a wrong guess produces a list of what is available rather
   // than a 404 from Google.
+  if (siteUrl) requireWebsiteProperty(siteUrl, "URL Inspection inspects a page");
   const property = await resolveSiteUrl(google.searchConsole, siteUrl ?? url);
   const inspection = await inspectUrlOnce(google.searchConsole, property, url);
   const summary = summarise(inspection);

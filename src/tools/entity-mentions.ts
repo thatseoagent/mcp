@@ -305,7 +305,7 @@ export default defineCachedTool(FAILURE_CONTEXT, { toolName: "entity_mentions", 
   if (!brand) {
     // An error, not a short report: no platform was checked, so there is no audit
     // here — and a Tool that cannot do its whole job says so rather than returning
-    // less (CONTEXT.md, ADR-0003). Both sentences name what to change.
+    // less (GLOSSARY.md, ADR-0003). Both sentences name what to change.
     //
     // Two different facts, and they used to print as one. A page we never read
     // tells us nothing about how the brand is marked up.

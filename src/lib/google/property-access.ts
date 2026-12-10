@@ -3,7 +3,7 @@
  *
  * ── Asked, never remembered ──
  *
- * `CONTEXT.md`: "Property Access is verified against Google, never assumed or
+ * `GLOSSARY.md`: "Property Access is verified against Google, never assumed or
  * stored as an entitlement." This module has no persistence and no cache, and
  * that absence is the design. Access changes outside this server — somebody
  * removes a user in Search Console, somebody verifies a property that was

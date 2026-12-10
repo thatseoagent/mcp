@@ -4,7 +4,7 @@
  * ── Detection borrowed, scoring left behind ──
  *
  * Every predicate here is somebody else's. The Content Signals come from
- * `analyzers/content-signals.ts`, which `CONTEXT.md` names as the one place they
+ * `analyzers/content-signals.ts`, which `GLOSSARY.md` names as the one place they
  * are detected; structured data from `json-ld-graph.ts`; the word count from
  * `text-analyzer.ts`, through the same `mainContent()` `seo_geo_score` counts.
  * What is deliberately not borrowed is `geo-analyzer`'s scoring: its points,

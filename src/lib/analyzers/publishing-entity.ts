@@ -64,7 +64,7 @@ export type PublishingEntity = {
  * Most specific first, and `Person` last because a page declaring both is
  * published by the organisation.
  *
- * `Person` is in the list because `CONTEXT.md` has always said it is: a personal
+ * `Person` is in the list because `GLOSSARY.md` has always said it is: a personal
  * site is published by a Person, and demanding an Organization of one is the same
  * error as demanding `Article` of a homepage. None of the three implementations
  * this replaces looked for it, so every personal site fell straight through to

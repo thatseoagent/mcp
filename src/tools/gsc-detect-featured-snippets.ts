@@ -2,7 +2,7 @@ import { type ToolMetadata, type InferSchema } from "xmcp";
 import { defineGoogleTool } from "../lib/define-tool";
 import { toolText } from "../lib/tool-result";
 import { fetchRows, gscWindowSchema } from "../lib/google/gsc-tool-shape";
-import { keyOf } from "../lib/google/gsc-analysis";
+import { keyOf, positionOf } from "../lib/google/gsc-analysis";
 import type { GoogleReader } from "../lib/google/reader";
 import { withheld } from "../lib/render-list";
 
@@ -58,14 +58,14 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
   });
 
   const holding = rows
-    .filter((row) => row.position <= HOLDING_POSITION && row.ctr >= HOLDING_CTR)
+    .filter((row) => positionOf(row) <= HOLDING_POSITION && row.ctr >= HOLDING_CTR)
     .sort((a, b) => b.clicks - a.clicks);
 
   const contenders = rows
     .filter(
       (row) =>
-        row.position > CONTENDER_MIN_POSITION &&
-        row.position <= CONTENDER_MAX_POSITION &&
+        positionOf(row) > CONTENDER_MIN_POSITION &&
+        positionOf(row) <= CONTENDER_MAX_POSITION &&
         row.ctr <= CONTENDER_MAX_CTR &&
         row.impressions >= CONTENDER_MIN_IMPRESSIONS,
     )
@@ -89,7 +89,7 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
     );
     for (const row of holding.slice(0, 20)) {
       lines.push(
-        `  ${keyOf(row)} — position ${row.position.toFixed(1)}, ${(row.ctr * 100).toFixed(1)}% CTR, ` +
+        `  ${keyOf(row)} — position ${positionOf(row).toFixed(1)}, ${(row.ctr * 100).toFixed(1)}% CTR, ` +
           `${row.clicks} clicks`,
       );
     }
@@ -108,7 +108,7 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
     );
     for (const row of contenders.slice(0, 20)) {
       lines.push(
-        `  ${keyOf(row)} — position ${row.position.toFixed(1)}, ${(row.ctr * 100).toFixed(1)}% CTR, ` +
+        `  ${keyOf(row)} — position ${positionOf(row).toFixed(1)}, ${(row.ctr * 100).toFixed(1)}% CTR, ` +
           `${row.impressions} impressions`,
       );
     }

@@ -19,7 +19,7 @@
  *
  * ── Pure, so the probe is the caller's ──
  *
- * `CONTEXT.md` defines an **Analyzer** as pure and network-free. The one check
+ * `GLOSSARY.md` defines an **Analyzer** as pure and network-free. The one check
  * that needs the network — do the declared links reach real content? — takes its
  * answer as data, the way `EeatInput.trustPages` and `GeoInput.robotsRead` do.
  */

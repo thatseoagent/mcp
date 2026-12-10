@@ -117,6 +117,41 @@ describe("seo_crawlability_audit", () => {
     expect(text).toContain("X-Robots-Tag header: noindex");
   });
 
+  it("says when a CDN answered with a bot challenge instead of the page", async () => {
+    serve({
+      "example.com/robots.txt": { status: 404, body: "" },
+      "https://example.com/page": {
+        status: 403,
+        headers: { "content-type": "text/html", "cf-mitigated": "challenge" },
+        body: "<html><head><title>Just a moment...</title></head><body></body></html>",
+      },
+    });
+
+    const text = textOf(await seoCrawlabilityAudit({ url: "https://example.com/page" }));
+
+    expect(text).toContain("Challenged by: Cloudflare (cf-mitigated: challenge)");
+    expect(text).toContain("Googlebot gets the same challenge");
+    // The challenge page's canonical and directives are the CDN's, not the page's.
+    expect(text).toContain("=== NOT CHECKED (2) ===");
+    expect(text).toContain("Canonical tags — the response was the challenge page");
+    expect(text).not.toContain("=== CANONICAL TAGS ===");
+    expect(text).not.toContain("=== INDEXABILITY ===");
+    expect(text).not.toContain("[canonical]");
+    expect(text).not.toContain("[indexability]");
+  });
+
+  it("does not call one unchallenged request proof of no bot protection", async () => {
+    serve({
+      "example.com/robots.txt": { status: 404, body: "" },
+      "https://example.com/page": html(""),
+    });
+
+    const text = textOf(await seoCrawlabilityAudit({ url: "https://example.com/page" }));
+
+    expect(text).toContain("No bot challenge recognised on this request");
+    expect(text).toContain("not a test of");
+  });
+
   it("returns an error naming the input when the URL is not one", async () => {
     const result = await seoCrawlabilityAudit({ url: "not-a-url" });
 

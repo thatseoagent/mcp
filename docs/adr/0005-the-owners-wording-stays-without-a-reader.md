@@ -10,7 +10,7 @@ status: accepted
 target. `asFinding()` renders the second.
 
 **Nothing calls `asFinding()`.** The consumer was `report-findings`, which built
-the shared report page, and it retired with the web app; `CONTEXT.md` lists
+the shared report page, and it retired with the web app; `GLOSSARY.md` lists
 **Shared Report** under retired vocabulary. So eleven `reader:` blocks and the
 function that renders them are an interface with no adapter, and an architecture
 review will keep noticing that — as one did.

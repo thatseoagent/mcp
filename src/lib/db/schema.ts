@@ -4,7 +4,7 @@
  * The retired product had twenty-three. Most of them existed to answer questions
  * a Single-tenant server cannot ask: `users`, `subscriptions`, `api_keys`,
  * `audit_logs`, `oauth_clients`, `waitlist`, `slack_connections`,
- * `shared_reports`. `CONTEXT.md` lists that vocabulary as retired, and their
+ * `shared_reports`. `GLOSSARY.md` lists that vocabulary as retired, and their
  * absence here is the schema agreeing with it.
  *
  * What is left is what history needs. Nothing here identifies a caller, and

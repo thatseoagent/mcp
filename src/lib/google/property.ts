@@ -38,7 +38,45 @@ import type { GscProperty, SearchConsoleReader } from "./reader";
  * has never heard of it.
  */
 export function isFormattedSiteUrl(input: string): boolean {
-  return input.startsWith("sc-domain:") || /^https?:\/\//.test(input);
+  return input.startsWith("sc-domain:") || isPlatformProperty(input) || /^https?:\/\//.test(input);
+}
+
+/** The prefix Google gives a Platform Property, e.g. `sc-creator-profile:tiktok.com/user/xyz`. */
+export const PLATFORM_PROPERTY_PREFIX = "sc-creator-profile:";
+
+/**
+ * Is this a Platform Property: a YouTube, Instagram, TikTok or X profile
+ * verified in Search Console, rather than a website?
+ *
+ * Search Analytics answers for one like any other property, but nothing that
+ * fetches pages, sitemaps or robots.txt applies to it, and it is never the
+ * answer to "which property covers example.com".
+ */
+export function isPlatformProperty(siteUrl: string): boolean {
+  return siteUrl.startsWith(PLATFORM_PROPERTY_PREFIX);
+}
+
+/** How a Platform Property is named to a reader: its platform, and its handle when Google has one. */
+export function platformLabel(property: GscProperty): string {
+  const platform = property.platformProperty?.platform ?? "unnamed platform";
+  const handle = property.platformProperty?.handle;
+  return handle ? `${platform} profile ${handle}` : `${platform} profile`;
+}
+
+/**
+ * Refuse a Platform Property where a Tool needs a website.
+ *
+ * Sitemaps, URL Inspection and anything that fetches pages have nothing to work
+ * on for a social profile. Said before asking Google, so the answer names the
+ * mismatch instead of whatever error Google gives for it.
+ */
+export function requireWebsiteProperty(siteUrl: string, needs: string): void {
+  if (isPlatformProperty(siteUrl)) {
+    throw new InvalidInputError(
+      `"${siteUrl}" is a Platform Property (a social profile), and this Tool needs a website: ` +
+        `${needs}. Use gsc_platform_performance or gsc_search_analytics for a profile.`,
+    );
+  }
 }
 
 /**
@@ -63,7 +101,11 @@ export function matchSiteUrl(input: string, properties: readonly GscProperty[]):
   const wanted = getDomain(input);
   if (!wanted) return null;
 
-  const candidates = properties.filter((property) => domainOfProperty(property.siteUrl) === wanted);
+  // A Platform Property is a social profile, never the property for a domain,
+  // even when its identifier spells one (`sc-creator-profile:tiktok.com/...`).
+  const candidates = properties.filter(
+    (property) => !isPlatformProperty(property.siteUrl) && domainOfProperty(property.siteUrl) === wanted,
+  );
   if (candidates.length === 0) return null;
 
   const domainProperty = candidates.find((property) => propertyDomain(property.siteUrl) !== null);
@@ -118,6 +160,8 @@ export async function resolveSiteUrl(
 
 /** The other spelling of the same Site, or `null` when there is none. */
 export function alternateProperty(siteUrl: string): string | null {
+  // A profile has no other spelling: it is not a website.
+  if (isPlatformProperty(siteUrl)) return null;
   if (propertyDomain(siteUrl) !== null) return propertyRoot(siteUrl);
   const domain = domainOfProperty(siteUrl);
   return domain ? `sc-domain:${domain}` : null;

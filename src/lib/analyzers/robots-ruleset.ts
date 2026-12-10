@@ -55,7 +55,7 @@ export type UsageCategory = (typeof USAGE_CATEGORIES)[number];
  * reading silence as a refusal would report a preference nobody stated.
  *
  * Named for what they are — usage preferences — rather than "content signals",
- * because **Content Signal** already means something else here (`CONTEXT.md`: a
+ * because **Content Signal** already means something else here (`GLOSSARY.md`: a
  * phrasing in a page's copy that answer engines read).
  */
 export type UsagePreferences = Partial<Record<UsageCategory, "yes" | "no">>;

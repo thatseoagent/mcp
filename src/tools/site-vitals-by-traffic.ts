@@ -163,6 +163,7 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
   const fetched = await fetchRows(google.searchConsole, args, {
     dimensions: ["page"],
     title: "CORE WEB VITALS BY TRAFFIC",
+    needsWebsite: "it reads Core Web Vitals for the pages",
   });
   const { header, footer } = fetched;
   // By clicks, because the weight is clicks × distance from good: a page with

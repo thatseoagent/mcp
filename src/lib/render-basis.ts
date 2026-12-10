@@ -4,7 +4,7 @@
  *
  * ── Why this exists ──
  *
- * The rule is CONTEXT.md's: a Tool that cannot do its whole job says so, and a
+ * The rule is GLOSSARY.md's: a Tool that cannot do its whole job says so, and a
  * partial result presented as a whole one is the failure worth preventing. Every
  * Tool here already obeyed it in prose, and every one chose its own heading to
  * obey it under. Search Console's Tools shared one footer, `WHAT THIS IS BASED

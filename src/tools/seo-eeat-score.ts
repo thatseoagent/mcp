@@ -72,7 +72,7 @@ function renderCategory(lines: string[], heading: string, category: EeatCategory
 
 export default defineCachedTool(FAILURE_CONTEXT, { toolName: "seo_eeat_score", domainOf: domainFromUrl }, async ({ url }: InferSchema<typeof schema>) => {
   // The I/O lives here, which is what a Tool is for. It used to sit inside the
-  // analyzer, so an Analyzer — pure, stateless and network-free by CONTEXT.md —
+  // analyzer, so an Analyzer — pure, stateless and network-free by GLOSSARY.md —
   // fetched twice: the page, and then the site home for the trust-page questions.
   validateUrl(url);
   const html = await fetchHtml(url);

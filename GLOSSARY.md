@@ -73,6 +73,12 @@ Property or a URL-Prefix Property. A Site is linked to one; the two are not the
 same thing and the words are not interchangeable.
 _Avoid_: site (for the Google-side name), GSC site
 
+**Platform Property**:
+A YouTube, Instagram, TikTok or X profile verified in Search Console, named
+`sc-creator-profile:…`. It has search performance but no pages, so it is never a
+Site's Google Property and nothing that crawls or audits pages applies to it.
+_Avoid_: social property, creator site
+
 ## Retired vocabulary
 
 Terms inherited from the web app that have **no** meaning here. Their presence in

@@ -59,6 +59,13 @@ export const FAKE_GSC_PROPERTIES: GscProperty[] = [
   // An Operator can hold a property they cannot read data for. A Tool that
   // reports this one as available is wrong about Property Access.
   { siteUrl: "https://unverified.example.net/", permissionLevel: "siteUnverifiedUser" },
+  // A Platform Property: a social profile, listed beside the websites. A Tool
+  // that treats it as a site to crawl, or matches it to a domain, is wrong.
+  {
+    siteUrl: "sc-creator-profile:tiktok.com/user/example",
+    permissionLevel: "siteOwner",
+    platformProperty: { platform: "tiktok", handle: "example" },
+  },
 ];
 
 /**
@@ -82,6 +89,25 @@ export const FAKE_SEARCH_ANALYTICS_ROWS: SearchAnalyticsRow[] = [
   { keys: ["free seo checker"], clicks: 64, impressions: 9100, ctr: 0.007, position: 14.2 },
   { keys: ["example.com"], clicks: 310, impressions: 520, ctr: 0.596, position: 1.2 },
 ];
+
+/**
+ * What grouping by `brandedClassification` returns: one row per half, keyed by
+ * Google's own value rather than by a query.
+ */
+export const FAKE_BRANDED_ROWS: SearchAnalyticsRow[] = [
+  { keys: ["NON_BRANDED"], clicks: 184, impressions: 13400, ctr: 0.0137, position: 11.9 },
+  { keys: ["BRANDED"], clicks: 310, impressions: 520, ctr: 0.596, position: 1.2 },
+];
+
+/**
+ * A row as Google returns it under `scope: generativeAi`: no `position`. A
+ * Tool that ranks it then fails in a test through `positionOf`, which is where
+ * it should be caught.
+ */
+function withoutPosition(row: SearchAnalyticsRow): SearchAnalyticsRow {
+  const { position: _position, ...rest } = row;
+  return rest;
+}
 
 export const FAKE_URL_INSPECTION: UrlInspection = {
   inspectionResult: {
@@ -242,8 +268,11 @@ export function fakeGoogleReader(overrides: Partial<FakeGoogleReader> = {}): Goo
   // from any of the keyed ones. See `FAKE_SITE_TOTAL_ROW`.
   const searchAnalytics =
     overrides.searchConsole?.searchAnalytics ??
-    (async (query: Parameters<GoogleReader["searchConsole"]["searchAnalytics"]>[0]) =>
-      (query.dimensions?.length ?? 0) === 0 ? [FAKE_SITE_TOTAL_ROW] : FAKE_SEARCH_ANALYTICS_ROWS);
+    (async (query: Parameters<GoogleReader["searchConsole"]["searchAnalytics"]>[0]) => {
+      if (query.dimensions?.includes("brandedClassification")) return FAKE_BRANDED_ROWS;
+      const rows = (query.dimensions?.length ?? 0) === 0 ? [FAKE_SITE_TOTAL_ROW] : FAKE_SEARCH_ANALYTICS_ROWS;
+      return query.scope === "generativeAi" ? rows.map(withoutPosition) : rows;
+    });
 
   return {
     searchConsole: {

@@ -95,6 +95,7 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
   const fetched = await fetchRows(google.searchConsole, args, {
     dimensions: ["page"],
     title: "SEARCH TO VALUE, BY PAGE",
+    needsWebsite: "it joins pages to GA4 landing pages",
   });
 
   // The same calendar dates on both sides, spelled out rather than as GA4's

@@ -12,7 +12,7 @@
  *
  * ── Why a `ReadableDocument` and not just the markup ──
  *
- * "A question-phrased heading" is a **Content Signal**, and `CONTEXT.md` says
+ * "A question-phrased heading" is a **Content Signal**, and `GLOSSARY.md` says
  * those are detected in one place. This file had its own regex for it, matching
  * `<h1-6>` whose text was `[^<]*` up to a `?` — so `<h2>What is
  * <strong>SEO</strong>?</h2>` did not count, and a page with a perfectly

@@ -4,7 +4,7 @@ import { defineGoogleTool } from "../lib/define-tool";
 import { refreshable } from "../lib/with-cache";
 import { basisSection } from "../lib/render-basis";
 import { toolText } from "../lib/tool-result";
-import { withPropertyFallback } from "../lib/google/property";
+import { requireWebsiteProperty, withPropertyFallback } from "../lib/google/property";
 import { renderSitemap } from "../lib/google/sitemap-report";
 import type { GoogleReader } from "../lib/google/reader";
 
@@ -45,6 +45,7 @@ export async function handler(
   { siteUrl, feedpath }: InferSchema<typeof schema>,
   google: GoogleReader,
 ) {
+  requireWebsiteProperty(siteUrl, "a sitemap lists a website's pages");
   const { result: sitemap, siteUrl: property } = await withPropertyFallback(
     google.searchConsole,
     siteUrl,

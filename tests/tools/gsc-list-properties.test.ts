@@ -38,13 +38,22 @@ describe("gsc_list_properties against the test reader", () => {
     expect(text).toMatch(/https:\/\/shop\.example\.com\/\n\s+Kind: URL-Prefix Property/);
   });
 
+  it("names a Platform Property as a profile, not a website", async () => {
+    const text = textOf(await run());
+
+    expect(text).toMatch(
+      /sc-creator-profile:tiktok\.com\/user\/example\n\s+Kind: Platform Property — the tiktok profile example, not a website/,
+    );
+    expect(text).toContain("the site audits and page Tools do not apply to it");
+  });
+
   it("says how many properties can actually return data", async () => {
     // An Operator whose only property is unverified would otherwise read the
     // count as good news.
     const text = textOf(await run());
 
-    expect(text).toContain("Readable properties: 3");
-    expect(text).toContain("2 can actually return data");
+    expect(text).toContain("Readable properties: 4");
+    expect(text).toContain("3 can actually return data");
     expect(text).toContain("no data can be read for this property");
   });
 

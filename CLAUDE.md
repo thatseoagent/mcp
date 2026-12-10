@@ -1,5 +1,24 @@
 # tsa-mcp
 
+## What this is
+
+An MCP server (xmcp, Node 24) that exposes SEO analysis tools over HTTP on
+`http://127.0.0.1:3737/mcp`, running locally with the Operator's own Google credentials.
+
+## Commands
+
+- `pnpm dev`: dev server (xmcp) on port 3737.
+- `pnpm build` then `pnpm start`: production build and launcher.
+- `pnpm verify`: typecheck, lint, unit and e2e suites.
+- `pnpm test`: unit suite only (offline).
+- `pnpm db:generate`: generate Drizzle migrations.
+- `pnpm mcp-auth`: Google login (runs `dist/login.cjs`, so build first).
+
+Setup from a clean machine: see `docs/setup.md`.
+
+The e2e suite (`pnpm verify`, `pnpm test:e2e`) binds port 3737: stop the dev
+server first.
+
 ## Agent skills
 
 ### Issue tracker
@@ -12,7 +31,7 @@ Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 
 ### Domain docs
 
-Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
 ### Ported code
 

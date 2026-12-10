@@ -9,6 +9,7 @@ import { parseRobots } from "./robots-ruleset";
 import { type Result, success, failure } from "../type-guards";
 import { annotate, GOOGLE_SAYS, type CheckSource } from "./check-source";
 import { urlKey } from "../url-match";
+import { detectBotChallenge, type BotChallenge } from "./bot-challenge";
 
 /**
  * Long redirect chains are our concern, not Google's stated one. Google
@@ -17,6 +18,16 @@ import { urlKey } from "../url-match";
 const REDIRECT_CHAIN_HEURISTIC: CheckSource = {
   kind: "heuristic",
   rationale: "Google publishes no maximum hop count; this is about latency and fragility",
+};
+
+/**
+ * We saw our own request challenged, not Googlebot's: a CDN that lets verified
+ * crawlers through will challenge us and serve Google. Google's CDN migration
+ * post names the risk; whether it applies is in the CDN's settings.
+ */
+const BOT_CHALLENGE_HEURISTIC: CheckSource = {
+  kind: "heuristic",
+  rationale: "our request was challenged; Googlebot's may not be, if verified bots are allowed",
 };
 
 export interface CanonicalConflict {
@@ -59,6 +70,11 @@ export interface CrawlabilityAuditResult {
     blocked: boolean;
     blockReasons: string[];
   };
+  /**
+   * The CDN or WAF bot challenge our request got instead of the page, or `null`
+   * when none was recognised. `null` is not an all-clear: see `bot-challenge.ts`.
+   */
+  botChallenge: BotChallenge | null;
   issues: CrawlabilityIssue[];
 }
 
@@ -87,6 +103,8 @@ export async function auditCrawlability(
   // Analyze indexability
   const indexability = analyzeIndexability($, response.headers);
 
+  const botChallenge = detectBotChallenge(response.status, response.headers, html);
+
   // A page's own directives only count if Googlebot is allowed to fetch it, so
   // robots.txt is part of judging indexability rather than a separate report.
   const crawlAllowed = await isCrawlAllowed(finalUrl);
@@ -97,6 +115,7 @@ export async function auditCrawlability(
     redirectAnalysis,
     indexability,
     crawlAllowed,
+    botChallenge,
     originalUrl: url,
     finalUrl,
   });
@@ -106,6 +125,7 @@ export async function auditCrawlability(
     canonicalAnalysis,
     redirectAnalysis,
     indexability,
+    botChallenge,
     issues,
   });
   } catch (error) {
@@ -401,13 +421,19 @@ function detectCrawlabilityIssues(data: {
   };
   /** `null` when robots.txt could not be read — unknown, not permitted. */
   crawlAllowed: boolean | null;
+  botChallenge: BotChallenge | null;
   originalUrl: string;
   finalUrl: string;
 }): CrawlabilityIssue[] {
   const issues: CrawlabilityIssue[] = [];
 
+  // A challenge page is not the page. Its canonical and its directives are the
+  // CDN's, so findings read off it would be about the wrong document: they are
+  // not raised, and the Tool lists them as not checked (ADR-0003).
+  const pageRead = data.botChallenge === null;
+
   // Canonical issues
-  for (const conflict of data.canonicalAnalysis.conflicts) {
+  for (const conflict of pageRead ? data.canonicalAnalysis.conflicts : []) {
     // A relative or unparseable canonical is silently discarded by Google, so the
     // page has no canonical at all while appearing to declare one. That is worse
     // than declaring none, and ranks as critical alongside handing the page to
@@ -430,6 +456,7 @@ function detectCrawlabilityIssues(data: {
   // without specifying a canonical preference." A page with no duplicates and no
   // canonical is correctly built, so this is a note, not a warning.
   if (
+    pageRead &&
     !data.canonicalAnalysis.htmlCanonical &&
     !data.canonicalAnalysis.httpCanonical
   ) {
@@ -453,7 +480,7 @@ function detectCrawlabilityIssues(data: {
   }
 
   // Indexability issues
-  if (data.indexability.blocked) {
+  if (pageRead && data.indexability.blocked) {
     issues.push({
       type: "critical",
       category: "indexability",
@@ -466,13 +493,30 @@ function detectCrawlabilityIssues(data: {
   // never crawled, the usual fix of "wait for a recrawl" never arrives either.
   // Both halves look correct in isolation, which is why this went unreported
   // until the two analyses were put in the same function.
-  if (data.indexability.blocked && data.crawlAllowed === false) {
+  if (pageRead && data.indexability.blocked && data.crawlAllowed === false) {
     issues.push({
       type: "critical",
       category: "indexability",
       message: annotate(
         "noindex will never be seen: robots.txt disallows Googlebot from fetching this URL, so Google cannot read the directive and the page can still appear in results from inbound links. Allow crawling of this URL, or remove it another way (password, 404, or the removals tool).",
         GOOGLE_SAYS.directivesNeedCrawlAccess
+      ),
+    });
+  }
+
+  // A challenge page instead of the page, and the same protection may be
+  // stopping Googlebot. The one place this advice is written.
+  if (data.botChallenge) {
+    issues.push({
+      type: "warning",
+      category: "other",
+      message: annotate(
+        `${data.botChallenge.vendor} answered with a bot challenge instead of the page ` +
+          `(${data.botChallenge.evidence}). If its bot protection does not let verified ` +
+          "crawlers through, Googlebot gets the same challenge and cannot crawl. Allow verified " +
+          "bots in the CDN or WAF settings, checking requests against the IP ranges Google " +
+          "publishes for its crawlers.",
+        BOT_CHALLENGE_HEURISTIC
       ),
     });
   }

@@ -17,7 +17,7 @@
  * project, with no paid tier. Both are asked through {@link queryCrux} with one
  * service description, so `callApi` counts them in one window against that
  * number and a request over it waits for the minute to make room rather than
- * meeting Google's 429. It is somebody else's ceiling in the sense `CONTEXT.md`
+ * meeting Google's 429. It is somebody else's ceiling in the sense `GLOSSARY.md`
  * gives: asking faster does not get more.
  *
  * ── Diagnostics are read, never rated ──

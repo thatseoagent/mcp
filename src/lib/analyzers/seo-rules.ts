@@ -24,7 +24,7 @@
  * and is the one block of `report-findings` that never went stale.
  *
  * **`reader` and `asFinding` have no live consumer.** `report-findings` retired
- * with the web app, and `CONTEXT.md` lists Shared Report under retired
+ * with the web app, and `GLOSSARY.md` lists Shared Report under retired
  * vocabulary. The eleven blocks of owner-facing copy stay anyway, and ADR-0005
  * is why — read it before deleting them, and before flagging them again.
  *

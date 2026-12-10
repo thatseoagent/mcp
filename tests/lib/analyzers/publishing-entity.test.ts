@@ -46,7 +46,7 @@ describe("the name a page declares", () => {
   });
 
   it("accepts a Person, because a personal site is published by one", () => {
-    // `CONTEXT.md` has always defined a Publishing Entity as Organization,
+    // `GLOSSARY.md` has always defined a Publishing Entity as Organization,
     // LocalBusiness *or* Person. None of the three implementations this replaces
     // looked for Person, so every personal site fell through to its title.
     const e = entityOf(page(ld('{"@type":"Person","name":"Ada Lovelace"}'), "Notes | Ada"));

@@ -35,7 +35,11 @@ const MAX_WITHOUT_SHOWN = 15;
 const EXAMPLE_URLS = 5;
 
 export async function handler(args: InferSchema<typeof schema>, google: GoogleReader) {
-  const fetched = await fetchRows(google.searchConsole, args, { dimensions: ["page"], title: "RICH RESULTS" });
+  const fetched = await fetchRows(google.searchConsole, args, {
+    dimensions: ["page"],
+    title: "RICH RESULTS",
+    needsWebsite: "it inspects the busiest pages",
+  });
   const chosen = busiest(fetched, { by: "impressions", max: SAMPLE_SIZE, default: SAMPLE_SIZE });
   const inspected = await inspectPages(
     google.searchConsole,

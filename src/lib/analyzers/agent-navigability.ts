@@ -647,7 +647,7 @@ async function probeNavigability(url: string): Promise<NavigabilityProbes> {
  * on the probe path, a 308 in front of the 404, a `Vary` that omits `Accept` —
  * were reachable only by arranging a route table to produce them.
  *
- * Same split as `EeatInput` and `GeoInput`, and for the reason `CONTEXT.md`
+ * Same split as `EeatInput` and `GeoInput`, and for the reason `GLOSSARY.md`
  * gives: an **Analyzer** is "pure, stateless … no network calls, directly
  * unit-testable". `eeat-analyzer` records the symptom that made it move — "when
  * a test has to stand up a network to measure something that is not the network,

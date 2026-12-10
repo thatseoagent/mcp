@@ -41,6 +41,9 @@ describe("gsc_search_analytics", () => {
     endDate: undefined,
     days: undefined,
     type: undefined,
+    scope: undefined,
+    countries: undefined,
+    devices: undefined,
     rowLimit: undefined,
     freshData: undefined,
   };
@@ -392,5 +395,23 @@ describe("gsc_sites_health_check", () => {
     expect(text).toContain("=== NOT CHECKED (1) ===");
     expect(text).toContain("not answers about these properties");
     expect(text).toMatch(/^ {2}sc-domain:example\.com — /m);
+  });
+
+  it("names social profiles apart and never queries them as sites", async () => {
+    const asked: string[] = [];
+    const google = fakeGoogleReader({
+      searchConsole: {
+        searchAnalytics: async (query) => {
+          asked.push(query.siteUrl);
+          return [];
+        },
+      },
+    });
+
+    const text = textOf(await healthCheck(args, google));
+
+    expect(asked).not.toContain("sc-creator-profile:tiktok.com/user/example");
+    expect(text).toContain("=== PLATFORM PROPERTIES, NOT CHECKED HERE (1) ===");
+    expect(text).toContain("  sc-creator-profile:tiktok.com/user/example");
   });
 });

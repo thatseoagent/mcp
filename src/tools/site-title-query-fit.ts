@@ -3,7 +3,7 @@ import { type ToolMetadata, type InferSchema } from "xmcp";
 import { defineGoogleTool } from "../lib/define-tool";
 import { toolText } from "../lib/tool-result";
 import { fetchRows, gscWindowSchema } from "../lib/google/gsc-tool-shape";
-import { DEFAULT_QUICK_WINS, keyOf } from "../lib/google/gsc-analysis";
+import { DEFAULT_QUICK_WINS, keyOf, positionOf } from "../lib/google/gsc-analysis";
 import type { GoogleReader, SearchAnalyticsRow } from "../lib/google/reader";
 import { busiest, readPages } from "../lib/google/busiest-pages";
 import { visibleTexts } from "../lib/visible-text";
@@ -81,7 +81,7 @@ function underclicked(row: SearchAnalyticsRow): boolean {
   return (
     row.impressions >= DEFAULT_QUICK_WINS.minImpressions &&
     row.ctr * 100 <= DEFAULT_QUICK_WINS.maxCtr &&
-    row.position <= DEFAULT_QUICK_WINS.positionMax
+    positionOf(row) <= DEFAULT_QUICK_WINS.positionMax
   );
 }
 
@@ -91,6 +91,7 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
   const fetched = await fetchRows(google.searchConsole, args, {
     dimensions: ["page", "query"],
     title: "TITLES AGAINST THE QUERIES THEY RANK FOR",
+    needsWebsite: "it reads the pages' titles",
   });
   // Rolled up by page, so each page carries its query rows. By impressions rather
   // than clicks: a page Google shows often and nobody clicks is the one whose
@@ -161,7 +162,7 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
       if (fitOf(inTitle) === "all") anyTopCovered = true;
       lines.push(
         `  "${keyOf(row, 1)}" — ${row.impressions} impressions, CTR ${percent(row.ctr)}, ` +
-          `position ${row.position.toFixed(1)}`,
+          `position ${positionOf(row).toFixed(1)}`,
       );
       lines.push(`    ${describeFit("Title", inTitle)}; ${describeFit("H1", inH1)}`);
     }
@@ -174,7 +175,7 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
       if (fitOf(inTitle) === "all") continue;
       underclickedMisses.push(
         `${entry.url} — "${keyOf(row, 1)}", ${row.impressions} impressions, CTR ${percent(row.ctr)}, ` +
-          `position ${row.position.toFixed(1)}; title missing ${inTitle.missing.join(", ")}`,
+          `position ${positionOf(row).toFixed(1)}; title missing ${inTitle.missing.join(", ")}`,
       );
     }
   });

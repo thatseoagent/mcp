@@ -6,7 +6,7 @@
  * loop runs away. A fixed API asks a different question. Google, Wikimedia and
  * Open PageRank each publish how many requests a minute they will take, and
  * asking faster does not get more — it gets a 429 that the Operator reads as a
- * failure of the Tool. That is the "somebody else's ceiling" `CONTEXT.md`
+ * failure of the Tool. That is the "somebody else's ceiling" `GLOSSARY.md`
  * describes, and the right behaviour under it is to wait for the minute to make
  * room rather than to refuse a request the provider would have answered a few
  * seconds later.

@@ -3,7 +3,7 @@ import { type ToolMetadata, type InferSchema } from "xmcp";
 import { defineGoogleTool } from "../lib/define-tool";
 import { toolText } from "../lib/tool-result";
 import { fetchRows, gscWindowSchema } from "../lib/google/gsc-tool-shape";
-import { keyOf, totalsOf } from "../lib/google/gsc-analysis";
+import { keyOf, positionOf, totalsOf } from "../lib/google/gsc-analysis";
 import type { GoogleReader, SearchAnalyticsRow } from "../lib/google/reader";
 import { withheld } from "../lib/render-list";
 
@@ -84,7 +84,7 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
     for (const row of queries.slice(0, MAX_QUERIES_PER_PAGE)) {
       lines.push(
         `  ${keyOf(row, 1)} — ${row.clicks} clicks, ${row.impressions} impressions, ` +
-          `position ${row.position.toFixed(1)}`,
+          `position ${positionOf(row).toFixed(1)}`,
       );
     }
     if (queries.length > MAX_QUERIES_PER_PAGE) {

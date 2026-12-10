@@ -99,7 +99,7 @@ describe("entity_mentions", () => {
     const result = await entityMentions({ url: "https://acme.com" });
 
     // No platform was checked, so there is no audit here — and a Tool that cannot
-    // do its whole job says so (CONTEXT.md, ADR-0003).
+    // do its whole job says so (GLOSSARY.md, ADR-0003).
     expect(result.isError).toBe(true);
     expect(textOf(result)).toContain("The homepage could not be read (HTTP 500)");
     expect(textOf(result)).toContain("This is not a finding about the brand.");

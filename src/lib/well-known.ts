@@ -39,7 +39,7 @@ import { classifyRobotsStatus } from "./analyzers/robots-ruleset";
  * Interpretation. `robots-ruleset` parses, `site-sitemap` chooses which sitemaps
  * to read and follows a `<sitemapindex>` into its children. This module brings
  * bytes or a reason and stops. It lives in `lib/utils` and not
- * `lib/analyzers` for the same reason: `CONTEXT.md` defines an **Analyzer** as pure
+ * `lib/analyzers` for the same reason: `GLOSSARY.md` defines an **Analyzer** as pure
  * and network-free, and this does I/O.
  *
  * Third-party APIs are not well-known files and are not here either — the Knowledge

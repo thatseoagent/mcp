@@ -5,7 +5,14 @@ import { refreshable } from "../lib/with-cache";
 import { toolText } from "../lib/tool-result";
 import { withPropertyFallback } from "../lib/google/property";
 import { resolveWindow } from "../lib/google/gsc-dates";
-import type { GoogleReader, SearchAnalyticsResult, SearchAnalyticsRow } from "../lib/google/reader";
+import { beforeGenerativeAiData, checkGenerativeAiRead } from "../lib/google/generative-ai-scope";
+import { positionText } from "../lib/google/gsc-analysis";
+import type {
+  GoogleReader,
+  SearchAnalyticsQuery,
+  SearchAnalyticsResult,
+  SearchAnalyticsRow,
+} from "../lib/google/reader";
 
 export const schema = {
   ...refreshable,
@@ -33,9 +40,33 @@ export const schema = {
     .describe("YYYY-MM-DD. Defaults to 3 days ago, because Search Console data lags."),
   days: z.number().int().optional().describe("Window length when no dates are given. Default 28."),
   type: z
-    .enum(["web", "image", "video", "news", "discover", "googleNews"])
+    .enum(["web", "webMultimodal", "image", "video", "news", "discover", "googleNews"])
     .optional()
-    .describe("Which search surface. Default `web`."),
+    .describe(
+      "Which search surface. Default `web`. `webMultimodal` is searches made with an image " +
+        "or the camera: Google Lens, Circle to Search on Android and image uploads.",
+    ),
+  scope: z
+    .enum(["overall", "generativeAi"])
+    .optional()
+    .describe(
+      "`generativeAi` reads only what Google's AI features showed: AI Overviews and AI Mode " +
+        "on `web` and `webMultimodal`, the generative features on `discover`. Data starts " +
+        "2026-05-18, Google returns no average position for it, and it breaks down by page, " +
+        "country, device and date only. " +
+        "Default `overall`. gsc_ai_performance reads it against the whole surface.",
+    ),
+  countries: z
+    .array(z.string().regex(/^[A-Za-z]{3}$/))
+    .optional()
+    .describe(
+      "Only these countries, as ISO 3166-1 alpha-3 codes such as `deu` or `esp`. Several are " +
+        "read in one request (Google's `filterLists`).",
+    ),
+  devices: z
+    .array(z.enum(["DESKTOP", "MOBILE", "TABLET"]))
+    .optional()
+    .describe("Only these devices. Several are read in one request (Google's `filterLists`)."),
   rowLimit: z.number().int().optional().describe("How many rows to return. Default 25, max 25000."),
   freshData: z
     .boolean()
@@ -54,7 +85,8 @@ export const metadata: ToolMetadata = {
     "Read clicks, impressions, CTR and average position from Search Console, broken " +
     "down by query, page, country, device, date or search appearance. This is the " +
     "raw performance read the analysis Tools are built on; `freshData` adds the days " +
-    "Google is still collecting. Needs the Google login; " +
+    "Google is still collecting, `scope: generativeAi` narrows it to AI Overviews and AI " +
+    "Mode, and `countries` / `devices` filter it. Needs the Google login; " +
     "without it this Tool says so.",
   annotations: {
     title: "Read Search Console performance",
@@ -85,13 +117,18 @@ function percent(value: number): string {
 }
 
 /**
- * Position, to one decimal.
- *
- * Google's average position is a mean over impressions and is not an integer;
- * rounding it to one would present 8.4 and 8.6 as the same rank.
+ * `countries` and `devices` as one filter group, in Google's `filterLists`
+ * shape: several exact values for one dimension in a single request.
  */
-function position(value: number): string {
-  return value.toFixed(1);
+function filterGroups(
+  countries: readonly string[],
+  devices: readonly string[],
+): SearchAnalyticsQuery["dimensionFilterGroups"] {
+  const lists = [
+    ...(countries.length > 0 ? [{ dimension: "country", expressions: [...countries] }] : []),
+    ...(devices.length > 0 ? [{ dimension: "device", expressions: [...devices] }] : []),
+  ];
+  return lists.length > 0 ? [{ groupType: "and", filterLists: lists }] : undefined;
 }
 
 /**
@@ -135,7 +172,7 @@ function renderRows(
     const date = dateIndex >= 0 ? row.keys?.[dateIndex] : undefined;
     const partial = firstIncompleteDate && date && date >= firstIncompleteDate ? " — partial" : "";
     lines.push(
-      `  ${label} — ${row.clicks} / ${row.impressions} / ${percent(row.ctr)} / ${position(row.position)}${partial}`,
+      `  ${label} — ${row.clicks} / ${row.impressions} / ${percent(row.ctr)} / ${positionText(row)}${partial}`,
     );
   }
 
@@ -143,21 +180,43 @@ function renderRows(
 }
 
 export async function handler(
-  { siteUrl, dimensions, startDate, endDate, days, type, rowLimit, freshData }: InferSchema<typeof schema>,
+  {
+    siteUrl,
+    dimensions,
+    startDate,
+    endDate,
+    days,
+    type,
+    scope,
+    countries,
+    devices,
+    rowLimit,
+    freshData,
+  }: InferSchema<typeof schema>,
   google: GoogleReader,
 ) {
   const fresh = freshData === true;
   const window = resolveWindow({ startDate, endDate, days, fresh });
   const wanted = dimensions ?? [];
   const limit = Math.min(MAX_ROW_LIMIT, Math.max(1, rowLimit ?? DEFAULT_ROW_LIMIT));
+  if (scope === "generativeAi") checkGenerativeAiRead(type ?? "web", wanted);
+  // Lowercased once, for both the request and the header: the case Google
+  // returns country keys in.
+  const countryCodes = (countries ?? []).map((code) => code.toLowerCase());
+  const deviceNames = devices ?? [];
+  const groups = filterGroups(countryCodes, deviceNames);
 
-  const query = (resolved: string) => ({
+  const query = (resolved: string): SearchAnalyticsQuery => ({
     siteUrl: resolved,
     startDate: window.startDate,
     endDate: window.endDate,
     dimensions: wanted.length > 0 ? [...wanted] : undefined,
     type,
     rowLimit: limit,
+    // Only when asked for, so a read that did not ask sends exactly the request
+    // it always sent.
+    ...(scope ? { scope } : {}),
+    ...(groups ? { dimensionFilterGroups: groups } : {}),
   });
 
   // Two paths rather than one with an optional field, so a read that did not ask
@@ -179,6 +238,13 @@ export async function handler(
   lines.push(`Property: ${property}`);
   lines.push(`Window: ${window.startDate} to ${window.endDate}`);
   lines.push(`Surface: ${type ?? "web"}`);
+  if (scope === "generativeAi") {
+    lines.push("Scope: generative AI features only (AI Overviews, AI Mode, Discover's generative features)");
+    const early = beforeGenerativeAiData(window.startDate);
+    if (early) lines.push(early);
+  }
+  if (countryCodes.length > 0) lines.push(`Countries: ${countryCodes.join(", ")}`);
+  if (deviceNames.length > 0) lines.push(`Devices: ${deviceNames.join(", ")}`);
   if (fresh) {
     lines.push("Data: fresh — includes days Google is still collecting");
     lines.push(...partialDays(firstIncompleteDate, window.endDate, wanted.includes("date")));

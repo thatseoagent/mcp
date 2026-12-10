@@ -9,10 +9,20 @@
  */
 import { z } from "zod";
 import { refreshable } from "../with-cache";
-import { withPropertyFallback } from "./property";
+import { requireWebsiteProperty, withPropertyFallback } from "./property";
 import { resolveWindow } from "./gsc-dates";
 import { basisSection, type Basis } from "../render-basis";
 import type { SearchAnalyticsQuery, SearchAnalyticsRow, SearchConsoleReader } from "./reader";
+
+/** The window arguments, for a Tool that reads Search Console without a `siteUrl`. */
+export const gscDatesSchema = {
+  startDate: z.string().optional().describe("YYYY-MM-DD. Defaults to `days` before the end date."),
+  endDate: z
+    .string()
+    .optional()
+    .describe("YYYY-MM-DD. Defaults to 3 days ago, because Search Console data lags."),
+  days: z.number().int().optional().describe("Window length when no dates are given. Default 28."),
+};
 
 /** The arguments every analysis Tool takes, described once. */
 export const gscWindowSchema = {
@@ -23,12 +33,7 @@ export const gscWindowSchema = {
       "The Search Console property, or just the domain. `example.com`, " +
         "`sc-domain:example.com` and `https://example.com/` are all accepted.",
     ),
-  startDate: z.string().optional().describe("YYYY-MM-DD. Defaults to `days` before the end date."),
-  endDate: z
-    .string()
-    .optional()
-    .describe("YYYY-MM-DD. Defaults to 3 days ago, because Search Console data lags."),
-  days: z.number().int().optional().describe("Window length when no dates are given. Default 28."),
+  ...gscDatesSchema,
 };
 
 export interface WindowArgs {
@@ -106,6 +111,8 @@ interface ReadOptions {
   dimensions?: string[];
   rowLimit?: number;
   type?: string;
+  /** `generativeAi` for AI Overviews and AI Mode only. See `generative-ai-scope.ts`. */
+  scope?: SearchAnalyticsQuery["scope"];
   /**
    * Narrow the read to one page, one query, and so on, in Google's own shape.
    *
@@ -153,6 +160,7 @@ function queryFor(
     // it sent before these existed.
     ...(options.dimensionFilterGroups ? { dimensionFilterGroups: options.dimensionFilterGroups } : {}),
     ...(options.dataState ? { dataState: options.dataState } : {}),
+    ...(options.scope ? { scope: options.scope } : {}),
   };
 }
 
@@ -165,8 +173,17 @@ function queryFor(
 export async function fetchRows(
   reader: SearchConsoleReader,
   args: WindowArgs,
-  options: ReadOptions & { title: string },
+  options: ReadOptions & {
+    title: string;
+    /**
+     * Set by a Tool that goes on to fetch, inspect or crawl the pages: what it
+     * needs a website for. A Platform Property is then refused by name before
+     * anything is read. See `requireWebsiteProperty`.
+     */
+    needsWebsite?: string;
+  },
 ): Promise<FetchedRows> {
+  if (options.needsWebsite) requireWebsiteProperty(args.siteUrl, options.needsWebsite);
   const window = resolveWindow(args);
   const limit = options.rowLimit ?? DEFAULT_ROW_LIMIT;
 
@@ -220,6 +237,26 @@ export async function readAgain(
     read(reader, queryFor(resolved, window, options, options.rowLimit ?? DEFAULT_ROW_LIMIT)),
   );
   return result.rows;
+}
+
+/**
+ * Read again as a fresh answer of its own: header, basis and all, against the
+ * property and window this read already resolved.
+ *
+ * For a Tool whose second read *replaces* the first rather than being compared
+ * with it, so the header and basis have to describe the second. `gsc_branded_split`
+ * falls back from Google's classification to the queries this way.
+ */
+export async function fetchAgain(
+  reader: SearchConsoleReader,
+  fetched: FetchedRows,
+  args: WindowArgs,
+  options: ReadOptions & { title: string },
+): Promise<FetchedRows> {
+  // The resolved property, not what the caller typed, so both reads are about
+  // one site; and the caller's own window arguments, so the header carries the
+  // same notes about the window as the first read's did.
+  return fetchRows(reader, { ...args, siteUrl: fetched.property }, options);
 }
 
 /** A window read for comparison, and the line that says which window it was. */

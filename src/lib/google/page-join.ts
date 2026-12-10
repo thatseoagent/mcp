@@ -28,6 +28,7 @@
  * `example.com/help` are one page served twice, not a collision.
  */
 import { hostKey, pathKey } from "../url-match";
+import { positionOf } from "./gsc-analysis";
 import type { SearchAnalyticsRow } from "./reader";
 
 export interface Ga4LandingRow {
@@ -82,7 +83,7 @@ export interface PageJoin {
 function mergeSearch(rows: readonly SearchAnalyticsRow[]): SearchSide {
   const clicks = rows.reduce((sum, row) => sum + row.clicks, 0);
   const impressions = rows.reduce((sum, row) => sum + row.impressions, 0);
-  const weighted = rows.reduce((sum, row) => sum + row.position * row.impressions, 0);
+  const weighted = rows.reduce((sum, row) => sum + positionOf(row) * row.impressions, 0);
   const busiest = [...rows].sort((a, b) => b.clicks - a.clicks)[0];
   return {
     url: busiest?.keys?.[0] ?? "(none)",

@@ -4,7 +4,7 @@ import { defineGoogleTool } from "../lib/define-tool";
 import { refreshable } from "../lib/with-cache";
 import { notCheckedSection } from "../lib/render-basis";
 import { toolText } from "../lib/tool-result";
-import { resolveSiteUrl } from "../lib/google/property";
+import { requireWebsiteProperty, resolveSiteUrl } from "../lib/google/property";
 import { inspectUrlOnce } from "../lib/google/inspection-cache";
 import { canonicalDisagrees, oneLine, summarise } from "../lib/google/inspection-report";
 import { UpstreamApiError } from "../lib/upstream-api-error";
@@ -115,6 +115,7 @@ export async function handler(
   { urls, siteUrl }: InferSchema<typeof schema>,
   google: GoogleReader,
 ) {
+  if (siteUrl) requireWebsiteProperty(siteUrl, "URL Inspection inspects pages");
   const requested = urls ?? [];
   // De-duplicated before clamping, so a list that repeats a URL does not lose a
   // different one to the ceiling.

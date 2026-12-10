@@ -3,6 +3,7 @@ import { type ToolMetadata, type InferSchema } from "xmcp";
 import { defineGoogleTool } from "../lib/define-tool";
 import { refreshable } from "../lib/with-cache";
 import { toolText } from "../lib/tool-result";
+import { isPlatformProperty, platformLabel } from "../lib/google/property";
 import type { GoogleReader, GscProperty } from "../lib/google/reader";
 
 export const schema = {
@@ -14,7 +15,8 @@ export const metadata: ToolMetadata = {
   description:
     "List the Search Console properties this Google account can read, with the " +
     "permission level on each and whether it is a Domain Property or a URL-Prefix " +
-    "Property. Start here: every other gsc_* Tool needs one of these identifiers. " +
+    "Property, or a Platform Property (a YouTube, Instagram, TikTok or X profile). " +
+    "Start here: every other gsc_* Tool needs one of these identifiers. " +
     "Needs the Google login; without it this Tool says so.",
   annotations: {
     title: "List Search Console properties",
@@ -47,15 +49,23 @@ const PERMISSION_NOTES: Record<string, string> = {
 /**
  * Which kind of property this is, said explicitly.
  *
- * `CONTEXT.md` is firm that a Domain Property and a URL-Prefix Property are not
+ * `GLOSSARY.md` is firm that a Domain Property and a URL-Prefix Property are not
  * the same thing and the words are not interchangeable. The practical difference
  * is what an Operator is choosing between: a Domain Property covers every
  * subdomain and both schemes, a URL-Prefix Property covers exactly its prefix.
  * A reader who picks the wrong one gets a report about a smaller site than they
  * meant.
  */
-function describeKind(siteUrl: string): string {
-  return siteUrl.startsWith("sc-domain:")
+function describeKind(property: GscProperty): string {
+  if (isPlatformProperty(property.siteUrl)) {
+    // A social profile verified in Search Console. Its performance is readable,
+    // but it is not a website: nothing that crawls or audits pages applies.
+    return (
+      `Platform Property — the ${platformLabel(property)}, not a website. ` +
+      "Read it with gsc_platform_performance or gsc_search_analytics"
+    );
+  }
+  return property.siteUrl.startsWith("sc-domain:")
     ? "Domain Property — covers every subdomain and both http and https"
     : "URL-Prefix Property — covers only URLs starting with this prefix";
 }
@@ -98,7 +108,7 @@ export async function handler(_args: InferSchema<typeof schema>, google: GoogleR
   for (const property of properties) {
     lines.push("");
     lines.push(`${property.siteUrl}`);
-    lines.push(`  Kind: ${describeKind(property.siteUrl)}`);
+    lines.push(`  Kind: ${describeKind(property)}`);
     lines.push(
       `  Permission: ${property.permissionLevel} — ${
         PERMISSION_NOTES[property.permissionLevel] ?? "unrecognised level; treat with caution"
@@ -110,6 +120,10 @@ export async function handler(_args: InferSchema<typeof schema>, google: GoogleR
   lines.push("=== USING THESE ===");
   lines.push("Pass the identifier exactly as printed above to the other gsc_* Tools.");
   lines.push("A Domain Property identifier starts with `sc-domain:` and is not a URL.");
+  if (properties.some((property) => isPlatformProperty(property.siteUrl))) {
+    lines.push("A Platform Property starts with `sc-creator-profile:`: it has search performance");
+    lines.push("but no pages to crawl, so the site audits and page Tools do not apply to it.");
+  }
 
   return toolText(lines.join("\n"));
 }

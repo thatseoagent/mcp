@@ -153,7 +153,7 @@ export interface EeatInput {
    * This is the fetch that used to live inside here. Three indicators ask a
    * question about the site and #340 gave them a module that answers it — but
    * the call stayed in the analyzer, so this file did network I/O twice while
-   * `CONTEXT.md` defines an **Analyzer** as "pure, stateless … no network calls,
+   * `GLOSSARY.md` defines an **Analyzer** as "pure, stateless … no network calls,
    * directly unit-testable". `ai-visibility-tools` resolves the same thing on the
    * other side of the seam, so one question was being answered in two different
    * layers.

@@ -41,7 +41,7 @@
 /**
  * How Google names a Site on its side.
  *
- * Two shapes, and they are not interchangeable — `CONTEXT.md` is explicit about
+ * Two shapes, and they are not interchangeable — `GLOSSARY.md` is explicit about
  * it. A **Domain Property** (`sc-domain:example.com`) covers every subdomain and
  * both schemes. A **URL-Prefix Property** (`https://example.com/`) covers
  * exactly what its prefix says. Google gives an Operator whichever they set up,
@@ -52,6 +52,17 @@ export interface GscProperty {
   siteUrl: string;
   /** `siteOwner`, `siteFullUser`, `siteRestrictedUser`, `siteUnverifiedUser`. */
   permissionLevel: string;
+  /**
+   * Set only on a **Platform Property**: a YouTube, Instagram, TikTok or X
+   * profile verified in Search Console, whose `siteUrl` starts with
+   * `sc-creator-profile:`. Absent on every website property.
+   */
+  platformProperty?: {
+    /** `youtube`, `instagram`, `tiktok` or `x`. */
+    platform?: string;
+    /** The account handle, when Google has one. */
+    handle?: string;
+  };
 }
 
 export interface SearchAnalyticsQuery {
@@ -59,10 +70,21 @@ export interface SearchAnalyticsQuery {
   /** `YYYY-MM-DD`, inclusive. */
   startDate: string;
   endDate: string;
-  /** `query`, `page`, `country`, `device`, `date`, `searchAppearance`. */
+  /**
+   * `query`, `page`, `country`, `device`, `date`, `hour`, `searchAppearance`,
+   * `brandedClassification`.
+   */
   dimensions?: string[];
-  /** `web`, `image`, `video`, `news`, `discover`, `googleNews`. */
+  /** `web`, `webMultimodal`, `image`, `video`, `news`, `discover`, `googleNews`. */
   type?: string;
+  /**
+   * `overall` (Google's default) or `generativeAi`: only the clicks and
+   * impressions from AI Overviews, AI Mode and Discover's generative features.
+   * Google accepts `generativeAi` for `web`, `webMultimodal` and `discover`,
+   * from 18 May 2026 on, and returns no `position` and no `query` breakdown
+   * with it.
+   */
+  scope?: "overall" | "generativeAi";
   rowLimit?: number;
   startRow?: number;
   dimensionFilterGroups?: unknown[];
@@ -76,12 +98,20 @@ export interface SearchAnalyticsQuery {
   dataState?: "final" | "all" | "hourly_all";
 }
 
+/**
+ * One row as Google returns it.
+ *
+ * `position` is optional because Google omits it for `discover`, `googleNews`
+ * and `scope: generativeAi`. A read of ordinary search always has it; code that
+ * ranks reads it through `positionOf` in `gsc-analysis.ts`, which says so loudly
+ * when it is missing rather than printing a zero.
+ */
 export interface SearchAnalyticsRow {
   keys?: string[];
   clicks: number;
   impressions: number;
   ctr: number;
-  position: number;
+  position?: number;
 }
 
 /**

@@ -8,6 +8,7 @@ import { persistenceStatus } from "../lib/db/runtime";
 import { NoDatabaseError, registerSite, rememberGoogleProperty } from "../lib/sites";
 import { accessFor } from "../lib/google/property-access";
 import { resolveWindow } from "../lib/google/gsc-dates";
+import { positionOf } from "../lib/google/gsc-analysis";
 import { aiReferred } from "../lib/google/traffic-segments";
 import { recordReadings, rollUpMonths, movementOf, type Reading } from "../lib/metric-history";
 import { failRefresh, finishRefresh, startRefresh } from "../lib/site-refresh";
@@ -143,12 +144,12 @@ export async function handler(
       lines.push(`Clicks: ${site_.clicks}`);
       lines.push(`Impressions: ${site_.impressions}`);
       lines.push(`CTR: ${(site_.ctr * 100).toFixed(2)}%`);
-      lines.push(`Average position: ${site_.position.toFixed(1)}`);
+      lines.push(`Average position: ${positionOf(site_).toFixed(1)}`);
       readings.push(
         { metric: "gsc.clicks", value: measured(site_.clicks) },
         { metric: "gsc.impressions", value: measured(site_.impressions) },
         { metric: "gsc.ctr", value: measured(site_.ctr * 100) },
-        { metric: "gsc.position", value: measured(site_.position) },
+        { metric: "gsc.position", value: measured(positionOf(site_)) },
       );
     }
 
@@ -164,7 +165,7 @@ export async function handler(
       lines.push("Top queries — clicks / impressions / position");
       for (const row of topQueries) {
         lines.push(
-          `  ${row.keys?.[0] ?? "(all)"} — ${row.clicks} / ${row.impressions} / ${row.position.toFixed(1)}`,
+          `  ${row.keys?.[0] ?? "(all)"} — ${row.clicks} / ${row.impressions} / ${positionOf(row).toFixed(1)}`,
         );
       }
     }

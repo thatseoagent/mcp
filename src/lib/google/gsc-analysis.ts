@@ -21,11 +21,62 @@ export function keyOf(row: SearchAnalyticsRow, index = 0): string {
   return row.keys?.[index] ?? "(none)";
 }
 
-export interface Totals {
+/**
+ * A row's average position, from a read of a surface Google ranks.
+ *
+ * Google omits `position` for Discover, Google News and `scope: generativeAi`.
+ * Every caller of this reads ordinary search, where it is always present, so an
+ * absent one means a position-less read reached code that ranks. That is a bug
+ * to surface, not a zero to print.
+ */
+export function positionOf(row: SearchAnalyticsRow): number {
+  if (row.position === undefined) {
+    throw new Error(
+      "A Search Console row has no position: this read is of a surface Google does not rank " +
+        "(Discover, Google News or generative AI), and was handed to code that ranks.",
+    );
+  }
+  return row.position;
+}
+
+/**
+ * A row's position for printing, to one decimal, or `n/a` where Google sends
+ * none. For the raw reads that print whatever surface they were asked for.
+ *
+ * One decimal because Google's average position is a mean over impressions:
+ * rounding it to an integer would present 8.4 and 8.6 as the same rank.
+ */
+export function positionText(row: SearchAnalyticsRow): string {
+  return row.position === undefined ? "n/a" : row.position.toFixed(1);
+}
+
+/** A part of a whole as a percentage, or `n/a` when there is nothing to divide by. */
+export function percentOf(part: number, whole: number): string {
+  return whole > 0 ? `${((part / whole) * 100).toFixed(1)}%` : "n/a";
+}
+
+/** A CTR (0 to 1) as a percentage, at the precision it can carry. */
+export function ctrText(metrics: { ctr: number }): string {
+  return `${(metrics.ctr * 100).toFixed(2)}%`;
+}
+
+/** Clicks, impressions and CTR, the three every read has. */
+export interface Metrics {
   clicks: number;
   impressions: number;
+  /** 0 to 1, recomputed from the two counts rather than taken from Google's row. */
   ctr: number;
+}
+
+export interface Totals extends Metrics {
   position: number;
+}
+
+/** {@link Metrics} for any rows, including the ones Google gives no position. */
+export function metricsOf(rows: readonly SearchAnalyticsRow[]): Metrics {
+  const clicks = rows.reduce((sum, row) => sum + row.clicks, 0);
+  const impressions = rows.reduce((sum, row) => sum + row.impressions, 0);
+  return { clicks, impressions, ctr: impressions > 0 ? clicks / impressions : 0 };
 }
 
 /**
@@ -36,17 +87,18 @@ export interface Totals {
  * so one impression at rank 90 drags the site's average down as hard as ten
  * thousand at rank 3. Google's own average is impression-weighted and this
  * matches it.
+ *
+ * Position is weighted over the rows that carry one. A Discover read has none,
+ * and its totals are read for clicks and impressions only.
  */
 export function totalsOf(rows: readonly SearchAnalyticsRow[]): Totals {
-  const clicks = rows.reduce((sum, row) => sum + row.clicks, 0);
-  const impressions = rows.reduce((sum, row) => sum + row.impressions, 0);
-  const weighted = rows.reduce((sum, row) => sum + row.position * row.impressions, 0);
+  const ranked = rows.filter((row) => row.position !== undefined);
+  const rankedImpressions = ranked.reduce((sum, row) => sum + row.impressions, 0);
+  const weighted = ranked.reduce((sum, row) => sum + positionOf(row) * row.impressions, 0);
 
   return {
-    clicks,
-    impressions,
-    ctr: impressions > 0 ? clicks / impressions : 0,
-    position: impressions > 0 ? weighted / impressions : 0,
+    ...metricsOf(rows),
+    position: rankedImpressions > 0 ? weighted / rankedImpressions : 0,
   };
 }
 
@@ -109,15 +161,15 @@ export function quickWins(
       (row) =>
         row.impressions >= config.minImpressions &&
         row.ctr * 100 <= config.maxCtr &&
-        row.position >= config.positionMin &&
-        row.position <= config.positionMax,
+        positionOf(row) >= config.positionMin &&
+        positionOf(row) <= config.positionMax,
     )
     .map((row) => ({
       query: keyOf(row),
       impressions: row.impressions,
       clicks: row.clicks,
       ctr: row.ctr,
-      position: row.position,
+      position: positionOf(row),
       potentialClicks: Math.max(
         0,
         Math.round(row.impressions * (config.targetCtr / 100) - row.clicks),
@@ -166,7 +218,7 @@ export function cannibalization(
     const page = keyOf(row, 1);
     byQuery.set(query, [
       ...(byQuery.get(query) ?? []),
-      { page, clicks: row.clicks, impressions: row.impressions, position: row.position },
+      { page, clicks: row.clicks, impressions: row.impressions, position: positionOf(row) },
     ]);
   }
 

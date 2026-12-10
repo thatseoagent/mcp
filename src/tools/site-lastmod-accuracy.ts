@@ -113,6 +113,7 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
   const fetched = await fetchRows(google.searchConsole, args, {
     dimensions: ["page"],
     title: "SITEMAP LASTMOD AGAINST GOOGLE'S CRAWLS",
+    needsWebsite: "it reads the site's sitemap",
   });
 
   const origin = new URL(propertyRoot(fetched.property)).origin;

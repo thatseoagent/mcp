@@ -88,6 +88,7 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
   const fetched = await fetchRows(google.searchConsole, args, {
     dimensions: ["page"],
     title: "DECLARED SCHEMA AGAINST DETECTED RICH RESULTS",
+    needsWebsite: "it reads the pages' structured data",
   });
   const chosen = busiest(fetched, { by: "impressions", count: args.pages, max: MAX_PAGES, default: DEFAULT_PAGES });
   const pages = chosen.pages;

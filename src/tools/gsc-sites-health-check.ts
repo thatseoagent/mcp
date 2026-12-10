@@ -6,6 +6,7 @@ import { notCheckedSection } from "../lib/render-basis";
 import { toolText } from "../lib/tool-result";
 import { resolveWindow } from "../lib/google/gsc-dates";
 import { UpstreamApiError } from "../lib/upstream-api-error";
+import { isPlatformProperty } from "../lib/google/property";
 import type { GoogleReader, GscProperty } from "../lib/google/reader";
 
 export const schema = {
@@ -89,17 +90,38 @@ async function checkOne(
   }
 }
 
+/** The Platform Properties this account holds, named so they are not mistaken for missing. */
+function platformSection(platforms: readonly GscProperty[]): string[] {
+  if (platforms.length === 0) return [];
+  return [
+    "",
+    `=== PLATFORM PROPERTIES, NOT CHECKED HERE (${platforms.length}) ===`,
+    "Social profiles verified in Search Console. They are not websites, so this check",
+    "leaves them out; gsc_platform_performance reads them.",
+    ...platforms.map((property) => `  ${property.siteUrl}`),
+  ];
+}
+
 export async function handler({ days }: InferSchema<typeof schema>, google: GoogleReader) {
   const window = resolveWindow({ days: days ?? 28 });
-  const properties = await google.searchConsole.listProperties();
+  const listed = await google.searchConsole.listProperties();
+  // Social profiles are listed beside the websites but are not sites: they are
+  // named at the end and left to gsc_platform_performance rather than counted
+  // here as sites with or without traffic.
+  const properties: GscProperty[] = [];
+  const platforms: GscProperty[] = [];
+  for (const property of listed) {
+    (isPlatformProperty(property.siteUrl) ? platforms : properties).push(property);
+  }
 
   const lines: string[] = ["=== SEARCH CONSOLE HEALTH CHECK ==="];
 
   if (properties.length === 0) {
     lines.push("");
-    lines.push("This Google account can read no Search Console properties, so there is nothing");
-    lines.push("to check. Add and verify a site at https://search.google.com/search-console, or");
-    lines.push("re-run the login command if you expected a different account.");
+    lines.push("This Google account can read no Search Console website properties, so there is");
+    lines.push("nothing to check. Add and verify a site at https://search.google.com/search-console,");
+    lines.push("or re-run the login command if you expected a different account.");
+    lines.push(...platformSection(platforms));
     return toolText(lines.join("\n"));
   }
 
@@ -162,6 +184,8 @@ export async function handler({ days }: InferSchema<typeof schema>, google: Goog
     lines.push("asking would spend a request to be told that. Verify them in Search Console.");
     for (const result of unverified) lines.push(`  ${result.property.siteUrl}`);
   }
+
+  lines.push(...platformSection(platforms));
 
   lines.push(
     ...notCheckedSection(

@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { handler as searchAnalytics, metadata as searchAnalyticsMetadata, schema } from "@/tools/gsc-search-analytics";
 import { handler as brandedSplit, metadata as brandedMetadata } from "@/tools/gsc-branded-split";
 import { fakeGoogleReader } from "@/lib/google/fake-reader";
+import { UpstreamApiError } from "@/lib/upstream-api-error";
 import { pacificToday } from "@/lib/google/gsc-dates";
 import { resetPersistence } from "@/lib/db/runtime";
 import { resetAllSingleFlightCaches } from "@/lib/single-flight";
@@ -27,6 +28,9 @@ const args = {
   endDate: undefined,
   days: undefined,
   type: undefined,
+  scope: undefined,
+  countries: undefined,
+  devices: undefined,
   rowLimit: undefined,
   freshData: undefined,
 };
@@ -114,19 +118,120 @@ describe("gsc_search_analytics with freshData", () => {
   });
 });
 
-describe("gsc_branded_split is an approximation, not Google's filter", () => {
+describe("gsc_branded_split says whose split it is", () => {
   const window = { force_refresh: undefined, siteUrl: "example.com", startDate: undefined, endDate: undefined, days: undefined };
 
-  it("says so in its description", () => {
-    expect(brandedMetadata.description).toContain("not Google's classification");
-    expect(brandedMetadata.description).toContain("not available through its API");
+  /** A reader whose property Google has not classified: no rows for the dimension. */
+  const unclassified = () =>
+    fakeGoogleReader({
+      searchConsole: {
+        searchAnalytics: async (query: SearchAnalyticsQuery) =>
+          query.dimensions?.includes("brandedClassification")
+            ? []
+            : [
+                { keys: ["example shop"], clicks: 300, impressions: 500, ctr: 0.6, position: 1.1 },
+                { keys: ["seo tool"], clicks: 20, impressions: 4000, ctr: 0.005, position: 9 },
+              ],
+      },
+    });
+
+  it("asks Google for its own classification, grouped by the dimension", async () => {
+    const asked: SearchAnalyticsQuery[] = [];
+    const google = fakeGoogleReader({
+      searchConsole: {
+        searchAnalytics: async (query: SearchAnalyticsQuery) => {
+          asked.push(query);
+          return [];
+        },
+      },
+    });
+
+    await brandedSplit({ ...window, brandTerms: ["example"] }, google);
+
+    expect(asked[0].dimensions).toEqual(["brandedClassification"]);
+    // And only falls back to the queries when Google had nothing.
+    expect(asked[1].dimensions).toEqual(["query"]);
   });
 
-  it("says so in every answer, with or without brand terms", async () => {
-    for (const brandTerms of [["example"], []]) {
-      const text = textOf(await brandedSplit({ ...window, brandTerms }, fakeGoogleReader()));
-      expect(text).toContain("this server's approximation");
-      expect(text).toContain("branded-queries filter (November 2025) is not available through the API");
-    }
+  it("uses Google's split when the property has it, and says so", async () => {
+    const text = textOf(await brandedSplit({ ...window, brandTerms: ["example"] }, fakeGoogleReader()));
+
+    expect(text).toContain("Google's own branded-query classification");
+    expect(text).toContain("Branded: 310 clicks");
+    expect(text).toContain("Unbranded: 184 clicks");
+    expect(text).toContain("The brand terms given were not needed");
+    expect(text).not.toContain("this server's approximation");
+  });
+
+  it("needs no brand terms when Google has classified the property", async () => {
+    const text = textOf(await brandedSplit({ ...window, brandTerms: undefined }, fakeGoogleReader()));
+
+    expect(text).toContain("=== SPLIT ===");
+    expect(text).not.toContain("nothing to split on");
+  });
+
+  it("says when the window starts before Google classified anything", async () => {
+    const text = textOf(
+      await brandedSplit(
+        { ...window, startDate: "2026-01-01", endDate: "2026-03-31", brandTerms: undefined },
+        fakeGoogleReader(),
+      ),
+    );
+
+    expect(text).toContain("from 2026-02-21 on, so the days before it");
+  });
+
+  it("falls back to the brand terms, and names why, when Google has no classification", async () => {
+    const text = textOf(await brandedSplit({ ...window, brandTerms: ["example"] }, unclassified()));
+
+    expect(text).toContain("this server's approximation");
+    expect(text).toContain("Google's branded classification gave nothing");
+    expect(text).toContain("Branded: 300 clicks");
+    expect(text).toContain("Counted as branded, for example: example shop");
+  });
+
+  it("falls back too when Google rejects the classification for this property", async () => {
+    // A URL-path or subdomain property never gets the classification; a 400 for
+    // it means the same as no rows.
+    const google = fakeGoogleReader({
+      searchConsole: {
+        searchAnalytics: async (query: SearchAnalyticsQuery) => {
+          if (query.dimensions?.includes("brandedClassification")) {
+            throw new UpstreamApiError("Google Search Console", 400);
+          }
+          return [{ keys: ["example shop"], clicks: 300, impressions: 500, ctr: 0.6, position: 1.1 }];
+        },
+      },
+    });
+
+    const text = textOf(await brandedSplit({ ...window, brandTerms: ["example"] }, google));
+
+    expect(text).toContain("this server's approximation");
+    expect(text).toContain("Branded: 300 clicks");
+  });
+
+  it("does not fall back from a refusal, which stands", async () => {
+    const google = fakeGoogleReader({
+      searchConsole: {
+        searchAnalytics: async () => {
+          throw new UpstreamApiError("Google Search Console", 429);
+        },
+      },
+    });
+
+    await expect(brandedSplit({ ...window, brandTerms: ["example"] }, google)).rejects.toBeInstanceOf(
+      UpstreamApiError,
+    );
+  });
+
+  it("refuses to guess the brand when neither is available", async () => {
+    const text = textOf(await brandedSplit({ ...window, brandTerms: [] }, unclassified()));
+
+    expect(text).toContain("nothing to split on");
+  });
+
+  it("describes both methods", () => {
+    expect(brandedMetadata.description).toContain("Google's own branded-query classification");
+    expect(brandedMetadata.description).toContain("falls back to matching the brand terms");
   });
 });

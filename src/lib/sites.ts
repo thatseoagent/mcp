@@ -3,7 +3,7 @@
  *
  * ── No owner, and no limit ──
  *
- * `CONTEXT.md`: "A Site has no owner: every Site in the database belongs to the
+ * `GLOSSARY.md`: "A Site has no owner: every Site in the database belongs to the
  * Operator running the server." There is no `user_id` in the table, and **no
  * code anywhere counts Sites** — the case this is built for is a freelance SEO
  * holding a dozen clients, and a count is the first thing a limit would need.

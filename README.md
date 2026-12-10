@@ -7,7 +7,7 @@ HTTP, and holds your own Google credentials.
 One instance serves exactly one **Operator**: you, whoever runs it. The server
 never distinguishes between callers. One Operator still covers many sites — an
 SEO consultant managing a dozen clients is one Operator, not a dozen.
-[`CONTEXT.md`](./CONTEXT.md) defines this and the rest of the vocabulary.
+[`GLOSSARY.md`](./GLOSSARY.md) defines this and the rest of the vocabulary.
 
 **New here?** [`docs/setup.md`](./docs/setup.md) takes a clean machine to a working
 server and a Full Report, including the Google Cloud steps, and maps every common
@@ -81,7 +81,8 @@ no credentials and no database.
   view can produce: duplicate titles and meta descriptions, broken internal links,
   pages buried deep in the click hierarchy, and the shortest pages.
 - `seo_crawlability_audit` — what stands between one URL and being indexed: its
-  canonical, its redirect chain, and the directives that block indexing.
+  canonical, its redirect chain, the directives that block indexing, and whether
+  a CDN or WAF answered with a bot challenge instead of the page.
 - `seo_security_headers` — the HTTP security headers a URL sends, graded, with the
   header lines to add.
 - `seo_hreflang_validator` — a page's hreflang setup wherever it is declared: HTML,
@@ -135,8 +136,11 @@ These read the Operator's own Search Console data. Without the login each is
 still listed and returns an error naming the command to run.
 
 - `gsc_list_properties` — the properties this Google account can read, with the
-  permission level on each and whether it is a Domain Property or a URL-Prefix
-  Property. Start here: the other Tools take one of these identifiers.
+  permission level on each and whether it is a Domain Property, a URL-Prefix
+  Property or a Platform Property (a social profile, `sc-creator-profile:`).
+  Start here: the other Tools take one of these identifiers. A Tool that needs a
+  website (sitemaps, URL Inspection, anything that reads the pages) refuses a
+  Platform Property by name.
 - `gsc_search_analytics` — clicks, impressions, CTR and average position, broken
   down by query, page, country, device, date or search appearance.
 - `gsc_inspect_url` — what Google knows about one URL: indexing verdict, the
@@ -145,8 +149,9 @@ still listed and returns an error naming the command to run.
   indexed and where Google chose a different canonical.
 - `gsc_list_sitemaps` / `gsc_get_sitemap` — what Search Console has recorded
   about a site's sitemaps: submitted against indexed, warnings, errors.
-- `gsc_sites_health_check` — every property at once, so you can tell which are
-  worth opening before running anything per-site.
+- `gsc_sites_health_check` — every website property at once, so you can tell which
+  are worth opening before running anything per-site. Platform Properties are
+  named and left to `gsc_platform_performance`.
 
 And these read the Operator's own Analytics. Unlike the `gsc_*` Tools, they
 cannot take a bare domain on their own: Google's Analytics Admin API does not
@@ -197,6 +202,15 @@ The interpreted read of the same data:
 - `gsc_index_coverage_analysis` / `gsc_crawl_freshness` / `gsc_rich_results` —
   Google's own record for a sample of the busiest pages.
 - `gsc_discover_performance` — the feed, which has no queries and no ranking.
+- `gsc_ai_performance` — clicks, impressions and CTR from AI Overviews and AI
+  Mode (or Discover's generative features), measured by Google, per page and
+  set against the same pages' whole search numbers. No position and no queries,
+  because Google reports neither for AI features. Data from 2026-05-18.
+- `gsc_multimodal_performance` — pages found by searching with an image or the
+  camera (Google Lens, Circle to Search, image uploads), beside their text
+  search.
+- `gsc_platform_performance` — the YouTube, Instagram, TikTok or X profiles
+  verified in Search Console as Platform Properties: totals and top queries.
 - `gsc_hourly_performance` — clicks and impressions hour by hour over the last
   ten days at most, each hour against the same hour on earlier days, with the
   hours Google is still collecting marked. The Tool for "did today's deploy
@@ -208,9 +222,12 @@ The interpreted read of the same data:
   that is barely seen.
 
 `gsc_search_analytics` also takes `freshData`, which reads up to today and names
-the days Google is still collecting. `gsc_branded_split` is this server's split
-by the brand terms you give it: Google's own branded-queries filter is not in
-the Search Console API.
+the days Google is still collecting; `scope: generativeAi` for AI features only;
+`type: webMultimodal` for image and camera search; and `countries` / `devices`,
+several of each in one request. `gsc_branded_split` uses Google's own
+branded-query classification when the property has it (top-level properties
+with enough volume, from 2026-02-21), and falls back to matching the brand terms
+you give it, saying which one it used.
 
 Every one of these says what it is based on: how many rows it read, whose
 threshold it applied, and that an absence of findings is an absence in those rows
@@ -408,7 +425,7 @@ your MCP client pointed at nothing. To change the port, edit
 
 ## Design
 
-- [`CONTEXT.md`](./CONTEXT.md) — the domain glossary. Use these words.
+- [`GLOSSARY.md`](./GLOSSARY.md) — the domain glossary. Use these words.
 - [`docs/adr/`](./docs/adr/) — the decisions that are hard to reverse, and why.
   Read these before changing how the server is reached, how it authenticates to
   Google, or what a tool does when it cannot do its whole job.

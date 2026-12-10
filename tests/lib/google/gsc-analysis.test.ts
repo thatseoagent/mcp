@@ -11,9 +11,31 @@ import {
   quickWins,
   segmentShares,
   totalsOf,
+  positionOf,
+  positionText,
 } from "@/lib/google/gsc-analysis";
 import { precedingWindow } from "@/lib/google/gsc-tool-shape";
 import type { SearchAnalyticsRow } from "@/lib/google/reader";
+
+describe("position, which a generative AI read does not carry", () => {
+  const ranked: SearchAnalyticsRow = { keys: ["a"], clicks: 1, impressions: 10, ctr: 0.1, position: 3.24 };
+  const unranked: SearchAnalyticsRow = { keys: ["a"], clicks: 1, impressions: 10, ctr: 0.1 };
+
+  it("reads it where Google gave one", () => {
+    expect(positionOf(ranked)).toBe(3.24);
+    expect(positionText(ranked)).toBe("3.2");
+  });
+
+  it("refuses to make one up for a read that has none", () => {
+    expect(() => positionOf(unranked)).toThrow();
+    expect(positionText(unranked)).toBe("n/a");
+  });
+
+  it("weights the total's position over the rows that have one", () => {
+    const total = totalsOf([{ ...ranked, impressions: 30, position: 2 }, unranked, { ...ranked, impressions: 10, position: 6 }]);
+    expect(total.position).toBe(3);
+  });
+});
 
 /** A row, written the way a test wants to say it. */
 function row(

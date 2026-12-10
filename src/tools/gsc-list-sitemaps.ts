@@ -3,7 +3,7 @@ import { type ToolMetadata, type InferSchema } from "xmcp";
 import { defineGoogleTool } from "../lib/define-tool";
 import { refreshable } from "../lib/with-cache";
 import { toolText } from "../lib/tool-result";
-import { withPropertyFallback } from "../lib/google/property";
+import { requireWebsiteProperty, withPropertyFallback } from "../lib/google/property";
 import { renderSitemap } from "../lib/google/sitemap-report";
 import type { GoogleReader } from "../lib/google/reader";
 
@@ -37,6 +37,7 @@ export const metadata: ToolMetadata = {
 const FAILURE_CONTEXT = "list the sitemaps for this site";
 
 export async function handler({ siteUrl }: InferSchema<typeof schema>, google: GoogleReader) {
+  requireWebsiteProperty(siteUrl, "a sitemap lists a website's pages");
   const { result: sitemaps, siteUrl: property } = await withPropertyFallback(
     google.searchConsole,
     siteUrl,

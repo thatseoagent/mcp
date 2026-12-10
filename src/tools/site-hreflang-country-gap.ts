@@ -126,6 +126,7 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
   const fetched = await fetchRows(google.searchConsole, args, {
     dimensions: ["country"],
     title: "COUNTRIES AGAINST HREFLANG ALTERNATES",
+    needsWebsite: "it reads the home page's hreflang alternates",
   });
 
   const byCountry = new Map<string, number>();

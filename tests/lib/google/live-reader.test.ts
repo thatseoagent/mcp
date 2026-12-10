@@ -295,9 +295,26 @@ describe("Analytics configuration requests", () => {
     });
     expect(body.funnel.steps[1].filterExpression.andGroup.expressions[1]).toEqual({
       funnelFieldFilter: {
-        fieldName: "pagePath",
+        // Google refuses `pagePath` inside a funnel step with a 400.
+        fieldName: "unifiedPagePathScreen",
         stringFilter: { matchType: "BEGINS_WITH", value: "/pricing" },
       },
+    });
+  });
+
+  it("asks checkCompatibility about the fields only, with no report fields Google refuses", async () => {
+    answerWith({});
+
+    await createGoogleReader().analytics.checkCompatibility({
+      property: "123",
+      metrics: ["sessions"],
+      dimensions: ["country"],
+    });
+
+    expect(calls[0].url).toBe("https://analyticsdata.googleapis.com/v1beta/properties/123:checkCompatibility");
+    expect(calls[0]?.json).toEqual({
+      metrics: [{ name: "sessions" }],
+      dimensions: [{ name: "country" }],
     });
   });
 });
@@ -313,7 +330,9 @@ describe("when Google refuses", () => {
     expect(failure).toBeInstanceOf(UpstreamApiError);
     const message = (failure as Error).message;
     expect(message).toContain("Google Search Console returned HTTP 403");
-    expect(message).toContain("The key was refused");
+    // The login, not a key: no Google read here is signed with one.
+    expect(message).toContain("The signed-in Google account was refused");
+    expect(message).not.toContain("key");
     expect(message).not.toContain("insufficient authentication scopes");
   });
 

@@ -21,9 +21,10 @@ export const metadata: ToolMetadata = {
   name: "gsc_list_sitemaps",
   description:
     "List the sitemaps Search Console knows about for a property, with when each was " +
-    "last submitted and last downloaded, how many URLs it declares, how many are " +
-    "indexed, and its warning and error counts. Read-only: this never submits a " +
-    "sitemap. Needs the Google login; without it this Tool says so.",
+    "last submitted and last downloaded, how many URLs it declares, and its warning " +
+    "and error counts. Not how many are indexed: Google retired that count from the " +
+    "API, and gsc_index_coverage_analysis asks page by page. Read-only: this never " +
+    "submits a sitemap. Needs the Google login; without it this Tool says so.",
   annotations: {
     title: "List Search Console sitemaps",
     readOnlyHint: true,

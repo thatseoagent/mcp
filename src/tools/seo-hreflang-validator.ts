@@ -71,6 +71,20 @@ export default defineCachedTool(
     lines.push(`Critical issues: ${criticalCount}`);
     lines.push(`Warnings: ${warningCount}`);
 
+    // Nothing declared is nothing to validate. The checklist below read every
+    // absent tag as a failed check — "Self-referencing present: ✗", "Has
+    // x-default: ✗" — beside "implementation is correct", on a site published
+    // in one language, where hreflang has no job to do.
+    if (data.hreflangTags.length === 0 && data.issues.length === 0) {
+      lines.push("");
+      lines.push("=== NOT APPLICABLE ===");
+      lines.push("This page declares no hreflang, in its HTML, its HTTP headers or the sitemap read.");
+      lines.push("That is correct for a page published in one language: hreflang only tells Google");
+      lines.push("which other-language or other-region versions of the same page exist. If this page");
+      lines.push("does have such versions, each of them needs hreflang naming all the others and itself.");
+      return toolText(lines.join("\n"));
+    }
+
     lines.push("");
     lines.push("=== VALIDATION STATUS ===");
     lines.push(`Self-referencing present: ${data.validation.selfReferencingPresent ? "✓" : "✗"}`);
@@ -158,7 +172,6 @@ export default defineCachedTool(
 
     lines.push("");
     lines.push("=== TESTING TOOLS ===");
-    lines.push("- Google Search Console: International Targeting report");
     lines.push("- Aleyda Solis' hreflang generator: https://www.aleydasolis.com/english/international-seo-tools/hreflang-tags-generator/");
     lines.push("- Merkle hreflang tester: https://technicalseo.com/tools/hreflang/");
 

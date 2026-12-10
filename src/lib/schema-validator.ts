@@ -118,10 +118,17 @@ function hasValue(obj: unknown, path: string): boolean {
 
 /**
  * Validate a schema object against its type's required fields.
+ *
+ * `inheritedContext` is the `@context` of the object this node sits inside. In
+ * JSON-LD a context applies to everything nested under it, so a node inside a
+ * `@graph` has the wrapper's context without repeating it — and warning
+ * "Missing @context" on every such node flagged the standard Yoast and Rank
+ * Math shape as broken once per node.
  */
 export function validateSchema(
   schema: unknown,
-  type?: string
+  type?: string,
+  inheritedContext?: unknown,
 ): ValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -164,7 +171,7 @@ export function validateSchema(
   }
 
   // Validate @context
-  const context = schema["@context"];
+  const context = schema["@context"] ?? inheritedContext;
   if (!context) {
     warnings.push("Missing @context field");
   } else if (typeof context === "string") {

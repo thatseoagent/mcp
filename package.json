@@ -20,6 +20,7 @@
     "build:raw": "xmcp build",
     "db:generate": "drizzle-kit generate",
     "mcp-auth": "node dist/login.cjs",
+    "smoke:google": "node scripts/smoke-google.mjs",
     "home": "node scripts/build-home-page.mjs"
   },
   "dependencies": {

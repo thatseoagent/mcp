@@ -434,6 +434,21 @@ describe("a claim about someone else's site is not settled by a page fetch (#341
   it("says what it measures in its name", () => {
     expect(dirCheck(`<html><body></body></html>`)?.name).toMatch(/^Links to /);
   });
+
+  it("does not count a person's LinkedIn profile as a directory listing", () => {
+    // An identity link, scored by the sameAs check already. A company page is a listing.
+    const personal = dirCheck(`<html><body><a href="https://www.linkedin.com/in/someone">LinkedIn</a></body></html>`);
+    expect(personal?.passed).toBe(false);
+    expect(personal?.status).toBe("not-evaluated");
+
+    const company = dirCheck(`<html><body><a href="https://www.linkedin.com/company/acme">LinkedIn</a></body></html>`);
+    expect(company?.passed).toBe(true);
+  });
+
+  it("matches a directory by host, not by a substring of another host", () => {
+    const check = dirCheck(`<html><body><a href="https://blog2.com/a">x</a><a href="https://notbbb.org/b">y</a></body></html>`);
+    expect(check?.passed).toBe(false);
+  });
 });
 
 describe("the expand-your-page action is reachable again (#341)", () => {

@@ -180,6 +180,18 @@ describe("seo_hreflang_validator", () => {
     expect(text).toContain("Missing x-default");
   });
 
+  it("says a page with no hreflang has nothing to validate, instead of failing checks", async () => {
+    // A site in one language: no tag is the correct state, not a missing one.
+    serve({ "example.com": withLinks("") });
+
+    const text = textOf(await run({ url: "https://example.com/" }));
+
+    expect(text).toContain("=== NOT APPLICABLE ===");
+    expect(text).toContain("correct for a page published in one language");
+    expect(text).not.toContain("✗");
+    expect(text).not.toContain("=== VALIDATION STATUS ===");
+  });
+
   it("returns an error naming the input when the URL is not one", async () => {
     const result = await run({ url: "not-a-url" });
 

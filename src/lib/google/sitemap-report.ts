@@ -3,18 +3,24 @@
  *
  * ── The counts are strings, and that is Google's doing ──
  *
- * `submitted`, `indexed`, `warnings` and `errors` all arrive as strings from the
- * Search Console API. Comparing them as numbers without converting is how
- * `"9" > "10"` becomes true, so the conversion happens here once rather than at
- * each reader's discretion.
+ * `submitted`, `warnings` and `errors` all arrive as strings from the Search
+ * Console API. Comparing them as numbers without converting is how `"9" > "10"`
+ * becomes true, so the conversion happens here once rather than at each
+ * reader's discretion.
  *
  * ── An absent count is not zero ──
  *
- * Google omits `contents` for a sitemap it has not downloaded yet, and omits
- * `indexed` for one it is still processing. Printing `0 indexed` in either case
- * reports a sitemap Google has not looked at as a sitemap Google rejected. Both
- * are said as "not reported yet" instead, which is also the honest answer to
- * "why is this number missing".
+ * Google omits `contents` for a sitemap it has not downloaded yet. Printing
+ * `0 submitted` then reports a sitemap Google has not looked at as an empty
+ * one, so it is said as "not reported yet" instead.
+ *
+ * ── `indexed` is never read ──
+ *
+ * Google's reference marks `contents[].indexed` "Deprecated; do not use", and
+ * the API sends `0` in it for sitemaps whose pages are indexed. Reading it
+ * reported "229 submitted, 0 indexed" for a site whose pages URL Inspection
+ * found indexed, and called that worth looking at. Indexing is said to be
+ * unreported here, with the Tools that do measure it.
  */
 import type { Sitemap } from "./reader";
 
@@ -65,29 +71,14 @@ export function renderSitemap(sitemap: Sitemap): string[] {
   }
 
   for (const entry of contents) {
-    const submitted = count(entry.submitted);
-    const indexed = count(entry.indexed);
-    lines.push(
-      `  ${entry.type ?? "urls"}: ${orNotReported(submitted, "submitted")}, ${orNotReported(indexed, "indexed")}`,
-    );
-
-    // The comparison an Operator actually wants, and only where both numbers
-    // exist. A ratio computed against a missing `indexed` would report a healthy
-    // sitemap as entirely unindexed.
-    if (submitted !== null && indexed !== null && submitted > 0) {
-      const share = Math.round((indexed / submitted) * 100);
-      lines.push(`    ${share}% of what this sitemap declares is indexed.`);
-      if (share < 50) {
-        lines.push(
-          "    Under half. That is worth looking at, though it is not automatically a fault:",
-        );
-        lines.push(
-          "    a sitemap listing pages that redirect, are noindex, or duplicate each other will",
-        );
-        lines.push("    read like this and the sitemap is what needs fixing, not the pages.");
-      }
-    }
+    lines.push(`  ${entry.type ?? "urls"}: ${orNotReported(count(entry.submitted), "submitted")}`);
   }
+  lines.push(
+    "  Indexed: not reported. Google retired this API's indexed count and sends 0 in its place;",
+  );
+  lines.push(
+    "  gsc_index_coverage_analysis and gsc_bulk_url_inspection ask Google page by page.",
+  );
 
   return lines;
 }

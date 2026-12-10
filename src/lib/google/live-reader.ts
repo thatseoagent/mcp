@@ -30,6 +30,7 @@ import type {
   Ga4AttributionSettings,
   Ga4ChannelGroup,
   Ga4Compatibility,
+  Ga4CompatibilityQuery,
   Ga4DataRedaction,
   Ga4DataRetention,
   Ga4DataStream,
@@ -102,7 +103,7 @@ async function call<T>(service: string, url: string, body?: unknown): Promise<T>
   if (!response.ok) {
     // The status and a fixed sentence per status; Google's own error body goes to
     // stderr and never into the model's context. See `upstream-api-error.ts`.
-    throw await UpstreamApiError.fromResponse(service, response);
+    throw await UpstreamApiError.fromResponse(service, response, "oauth");
   }
 
   return (await response.json()) as T;
@@ -284,12 +285,12 @@ function analytics(): AnalyticsReader {
       );
     },
 
-    async checkCompatibility(query: Ga4ReportQuery) {
-      const { property, ...rest } = query;
+    async checkCompatibility(query: Ga4CompatibilityQuery) {
+      const { property, dimensions, metrics } = query;
       return call<Ga4Compatibility>(
         GA4_SERVICE,
         `${ANALYTICS_DATA}/${propertyPath(property)}:checkCompatibility`,
-        reportBody(rest),
+        { dimensions: names(dimensions), metrics: names(metrics) },
       );
     },
 
@@ -318,9 +319,14 @@ function analytics(): AnalyticsReader {
 /**
  * A funnel step's filter: the event, and the page it happened on when one is named.
  *
- * `pagePath` rather than an event parameter, because the parameter is
+ * A path field rather than an event parameter, because the parameter is
  * `page_location` — a full URL — and a prefix on a path is what an Operator
  * means by "on the pricing pages".
+ *
+ * `unifiedPagePathScreen`, not `pagePath`: funnel steps accept only the
+ * exploration schema's fields, and Google refuses `pagePath` there with a 400
+ * ("not currently supported inside segments & funnel steps"). On a website the
+ * two hold the same path.
  */
 function stepFilter(step: Ga4FunnelQuery["steps"][number]) {
   const event = { funnelEventFilter: { eventName: step.eventName } };
@@ -331,7 +337,7 @@ function stepFilter(step: Ga4FunnelQuery["steps"][number]) {
         event,
         {
           funnelFieldFilter: {
-            fieldName: "pagePath",
+            fieldName: "unifiedPagePathScreen",
             stringFilter: { matchType: "BEGINS_WITH", value: step.pagePathPrefix },
           },
         },

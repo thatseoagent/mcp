@@ -84,7 +84,7 @@ const CALLS: Array<[string, (reader: GoogleReader) => Promise<unknown>]> = [
   ["analytics.getMetadata", (r) => r.analytics.getMetadata("properties/1")],
   [
     "analytics.checkCompatibility",
-    (r) => r.analytics.checkCompatibility({ property: "properties/1", metrics: ["sessions"], dateRanges: RANGE }),
+    (r) => r.analytics.checkCompatibility({ property: "properties/1", metrics: ["sessions"] }),
   ],
   [
     "analytics.runFunnelReport",

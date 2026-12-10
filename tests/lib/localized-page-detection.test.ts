@@ -182,6 +182,15 @@ describe("hasLocalizedLink ignores markup that is not visible text", () => {
     expect(hasLocalizedLink(`<link rel="author" href="/about" />`, "about")).toBe(true);
   });
 
+  it("does not read a preloaded resource as a page, though its path has a slug in it", () => {
+    // Next.js preloads its fonts from `/_next/static/media/`, and `media` is a press slug.
+    const fonts =
+      `<link rel="preload" href="/_next/static/immutable/media/75334fc5.woff2" as="font" />` +
+      `<link rel="stylesheet" href="/media/site.css" />`;
+    expect(hasLocalizedLink(fonts, "press")).toBe(false);
+    expect(hasLocalizedLink(`<a href="/media">Media</a>`, "press")).toBe(true);
+  });
+
   it("does not match a <base href>, which is not a link to anywhere", () => {
     expect(hasLocalizedLink(`<base href="/about/" />`, "about")).toBe(false);
   });

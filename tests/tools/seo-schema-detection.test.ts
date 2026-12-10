@@ -46,6 +46,29 @@ describe("seo_schema_detection", () => {
     expect(text).toContain("[1] Type: Article");
   });
 
+  it("lets every node of a @graph inherit the wrapper's @context", async () => {
+    // The Yoast and Rank Math shape: one context on the wrapper, none per node.
+    const text = await detect(
+      jsonLd(`{
+        "@context": "https://schema.org",
+        "@graph": [
+          { "@type": "WebSite", "@id": "https://example.com/#website", "name": "Example", "url": "https://example.com/" },
+          { "@type": "Organization", "@id": "https://example.com/#org", "name": "Example", "url": "https://example.com/" }
+        ]
+      }`),
+    );
+
+    expect(text).toContain("Type: WebSite");
+    expect(text).toContain("Type: Organization");
+    expect(text).not.toContain("Missing @context");
+  });
+
+  it("still warns when no @context is in force anywhere", async () => {
+    const text = await detect(jsonLd(`{ "@graph": [ { "@type": "WebSite", "name": "Example", "url": "https://example.com/" } ] }`));
+
+    expect(text).toContain("Missing @context");
+  });
+
   it("counts malformed JSON-LD as invalid rather than ignoring it", async () => {
     const text = await detect(jsonLd(`{ "@type": "Article", "headline": "Test", INVALID_JSON`));
 

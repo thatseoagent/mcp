@@ -102,6 +102,24 @@ const SCHEMA_TYPES: Partial<Record<LocalizedPageKind, string[]>> = {
 const LINKING = "a[href], area[href], link[href]";
 
 /**
+ * `<link>` relations that load a resource rather than name a page.
+ *
+ * A font preloaded from `/_next/static/media/…` has `media` as a path segment,
+ * and `media` is a press slug, so every Next.js site was credited a press page.
+ * A `<link rel="author">` does name a page and still counts.
+ */
+const RESOURCE_RELS = new Set([
+  "preload", "modulepreload", "prefetch", "preconnect", "dns-prefetch", "prerender",
+  "stylesheet", "icon", "apple-touch-icon", "mask-icon", "manifest",
+]);
+
+function namesAPage($: CheerioAPI, el: Parameters<CheerioAPI>[0]): boolean {
+  if ((el as { tagName?: string }).tagName !== "link") return true;
+  const rels = ($(el).attr("rel") ?? "").toLowerCase().split(/\s+/);
+  return !rels.some((rel) => RESOURCE_RELS.has(rel));
+}
+
+/**
  * True if the page links to a page of `kind` in any supported language.
  *
  * Two halves, each read from where it actually lives:
@@ -126,7 +144,7 @@ export function hasLocalizedLink(
 
   const linked = $(LINKING)
     .toArray()
-    .some((el) => slugRe.test($(el).attr("href") ?? ""));
+    .some((el) => namesAPage($, el) && slugRe.test($(el).attr("href") ?? ""));
   if (linked) return true;
 
   const lower = visibleText.toLowerCase();

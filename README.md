@@ -148,7 +148,8 @@ still listed and returns an error naming the command to run.
 - `gsc_bulk_url_inspection` — the same across many URLs, reporting which are
   indexed and where Google chose a different canonical.
 - `gsc_list_sitemaps` / `gsc_get_sitemap` — what Search Console has recorded
-  about a site's sitemaps: submitted against indexed, warnings, errors.
+  about a site's sitemaps: URLs submitted, warnings, errors. Not how many are
+  indexed: Google retired that count from the API, so these never report it.
 - `gsc_sites_health_check` — every website property at once, so you can tell which
   are worth opening before running anything per-site. Platform Properties are
   named and left to `gsc_platform_performance`.
@@ -357,6 +358,31 @@ pnpm typecheck
 ```
 
 `pnpm dev` runs the server with reloading.
+
+### Checking the Google Tools against Google
+
+The unit suite answers every Google call from a fake, so it cannot tell whether
+Google would accept a request. `pnpm smoke:google` can: it runs every Tool that
+uses the Google login against your own properties, and reports each Tool's
+result and every request it sent to Google, with the status that came back and
+any field or value Google's live API description does not have.
+
+```bash
+pnpm smoke:google -- --site https://www.example.com/ --ga4 123456789
+pnpm smoke:google -- --site sc-domain:example.com --only gsc_inspect_url,gsc_list_sitemaps
+```
+
+`--site` is a Search Console property as `gsc_list_properties` shows it; without
+`--ga4` the `ga4_*` Tools are skipped. `--page` picks the page the URL-level
+Tools use (the home page by default) and `--sitemap` the sitemap
+(`/sitemap.xml` by default). It exits non-zero when a Tool fails or a request
+has a problem.
+
+It needs the network and `pnpm mcp-auth`, so it is not part of `pnpm verify`.
+Run it after changing anything that talks to Google. It spends real quota: a
+full run inspects close to a hundred URLs, out of Search Console's 2,000 a day
+per property. Tools are called with `force_refresh`, so their results replace
+what the Tool cache held.
 
 `pnpm dev` and `pnpm start` cannot run at the same time: both own `dist/`, and
 they would fight over the port anyway.

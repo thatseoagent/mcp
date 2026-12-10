@@ -26,8 +26,9 @@ export const metadata: ToolMetadata = {
   name: "gsc_get_sitemap",
   description:
     "Read Search Console's record of one sitemap: when it was last submitted and " +
-    "downloaded, how many URLs it declares, how many are indexed, and its warnings " +
-    "and errors. Read-only: this never submits a sitemap. Needs the Google login; " +
+    "downloaded, how many URLs it declares, and its warnings and errors. Not how many " +
+    "are indexed: Google retired that count from the API, and gsc_index_coverage_analysis " +
+    "asks page by page. Read-only: this never submits a sitemap. Needs the Google login; " +
     "without it this Tool says so.",
   annotations: {
     title: "Read one Search Console sitemap",

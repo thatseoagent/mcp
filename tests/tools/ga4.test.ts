@@ -355,6 +355,51 @@ describe("ga4_check_compatibility", () => {
 
     expect(text).toContain("This combination is reportable");
   });
+
+  it("judges only the fields asked about, though Google answers for its whole catalog", async () => {
+    // What Google really returns for sessions + country: every field the
+    // property has, some of them INCOMPATIBLE with the pair.
+    const google = fakeGoogleReader({
+      analytics: {
+        checkCompatibility: async () => ({
+          dimensionCompatibilities: [
+            { dimensionMetadata: { apiName: "country" }, compatibility: "COMPATIBLE" },
+            { dimensionMetadata: { apiName: "adFormat" }, compatibility: "INCOMPATIBLE" },
+          ],
+          metricCompatibilities: [
+            { metricMetadata: { apiName: "sessions" }, compatibility: "COMPATIBLE" },
+            { metricMetadata: { apiName: "publisherAdClicks" }, compatibility: "INCOMPATIBLE" },
+          ],
+        }),
+      },
+    });
+
+    const text = textOf(
+      await checkCompatibility({ ...base, propertyId: "1", metrics: ["sessions"], dimensions: ["country"] }, google),
+    );
+
+    expect(text).toContain("This combination is reportable");
+    expect(text).not.toContain("adFormat");
+    expect(text).not.toContain("publisherAdClicks");
+  });
+
+  it("does not call a field reportable when Google gave no verdict on it", async () => {
+    const google = fakeGoogleReader({
+      analytics: {
+        checkCompatibility: async () => ({
+          metricCompatibilities: [{ metricMetadata: { apiName: "sessions" }, compatibility: "COMPATIBLE" }],
+        }),
+      },
+    });
+
+    const text = textOf(
+      await checkCompatibility({ ...base, propertyId: "1", metrics: ["sessions", "sesions"], dimensions: undefined }, google),
+    );
+
+    expect(text).toContain("GA4 gave no verdict for: sesions");
+    expect(text).not.toContain("This combination is reportable");
+    expect(text).toContain("sesions: not reported");
+  });
 });
 
 describe("ga4_ai_traffic", () => {

@@ -33,14 +33,22 @@ const FAILURE_CONTEXT = "compare this site's search appearances";
  * ordinary business has no business appearing in `Recipes`. This is the subset
  * an Operator can plausibly do something about, and the Tool says why each is
  * missing rather than listing it as a gap to close.
+ *
+ * `token` is matched against Google's value, which arrives in upper snake case
+ * (`PRODUCT_SNIPPETS`, `REVIEW_SNIPPET`). It is the stem, so `VIDEO` matches:
+ * the first word of the display name ("videos") never could, and every site
+ * with video results was told it had none.
+ *
+ * Only appearances Search Analytics reports belong here. Breadcrumbs were
+ * listed and are not one — they are a rich result URL Inspection detects, so
+ * every site read as missing them, including sites gsc_rich_results found them
+ * on. The sitelinks search box was listed too, and Google has retired it.
  */
-const WORTH_MENTIONING: Array<{ name: string; needs: string }> = [
-  { name: "FAQ rich results", needs: "FAQPage structured data, on a page that genuinely answers questions" },
-  { name: "Videos", needs: "a video on the page, with VideoObject markup describing it" },
-  { name: "Review snippet", needs: "Review or AggregateRating markup backed by real reviews" },
-  { name: "Product snippets", needs: "Product markup with price and availability" },
-  { name: "Breadcrumbs", needs: "BreadcrumbList markup matching the site's own navigation" },
-  { name: "Sitelinks searchbox", needs: "a working site search and WebSite markup pointing at it" },
+const WORTH_MENTIONING: Array<{ name: string; token: string; needs: string }> = [
+  { name: "FAQ rich results", token: "faq", needs: "FAQPage structured data, on a page that genuinely answers questions" },
+  { name: "Videos", token: "video", needs: "a video on the page, with VideoObject markup describing it" },
+  { name: "Review snippet", token: "review", needs: "Review or AggregateRating markup backed by real reviews" },
+  { name: "Product snippets", token: "product", needs: "Product markup with price and availability" },
 ];
 
 export async function handler(args: InferSchema<typeof schema>, google: GoogleReader) {
@@ -86,7 +94,7 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
   }
 
   const missing = WORTH_MENTIONING.filter(
-    (feature) => ![...present].some((seen) => seen.includes(feature.name.toLowerCase().split(" ")[0])),
+    (feature) => ![...present].some((seen) => seen.includes(feature.token)),
   );
 
   lines.push("");

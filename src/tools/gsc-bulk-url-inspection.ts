@@ -4,7 +4,7 @@ import { defineGoogleTool } from "../lib/define-tool";
 import { refreshable } from "../lib/with-cache";
 import { notCheckedSection } from "../lib/render-basis";
 import { toolText } from "../lib/tool-result";
-import { requireWebsiteProperty, resolveSiteUrl } from "../lib/google/property";
+import { requireWebsiteProperty, resolvePropertyForUrl, resolveSiteUrl } from "../lib/google/property";
 import { inspectUrlOnce } from "../lib/google/inspection-cache";
 import { canonicalDisagrees, oneLine, summarise } from "../lib/google/inspection-report";
 import { UpstreamApiError } from "../lib/upstream-api-error";
@@ -35,8 +35,8 @@ export const schema = {
     .string()
     .optional()
     .describe(
-      "The Search Console property these URLs belong to. Defaults to the first URL's " +
-        "own domain, matched against the properties this account can read.",
+      "The Search Console property these URLs belong to. Defaults to the property this " +
+        "account can read that covers the first URL.",
     ),
 };
 
@@ -130,7 +130,9 @@ export async function handler(
     return toolText(lines.join("\n"));
   }
 
-  const property = await resolveSiteUrl(google.searchConsole, siteUrl ?? chosen[0]);
+  const property = siteUrl
+    ? await resolveSiteUrl(google.searchConsole, siteUrl)
+    : await resolvePropertyForUrl(google.searchConsole, chosen[0]);
   const outcomes = await inspectAll(google, property, chosen);
 
   lines.push(`Property: ${property}`);

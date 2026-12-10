@@ -123,6 +123,31 @@ describe("cannibalization", () => {
     expect(found).toEqual([]);
   });
 
+  it("reads a page and its sitelink anchors as one page, not as pages competing", () => {
+    const found = cannibalization([
+      row(["agents md", "https://x.dev/agents-md"], 30, 500, 1),
+      row(["agents md", "https://x.dev/agents-md#ejemplo"], 4, 480, 2),
+      row(["agents md", "https://x.dev/agents-md#formato"], 2, 470, 3),
+    ]);
+
+    expect(found).toEqual([]);
+  });
+
+  it("merges anchors before the comparison, so two real pages still count", () => {
+    const [entry] = cannibalization([
+      row(["shoes", "/a"], 10, 200, 4),
+      row(["shoes", "/a#sizes"], 3, 190, 6),
+      row(["shoes", "/b"], 2, 150, 9),
+    ]);
+
+    // Clicks add; impressions are the page's largest row, since the anchors
+    // were shown in the same result as the page.
+    expect(entry.pages).toEqual([
+      { page: "/a", clicks: 13, impressions: 200, position: 4 },
+      { page: "/b", clicks: 2, impressions: 150, position: 9 },
+    ]);
+  });
+
   it("orders the competing pages by how often each appeared", () => {
     const [entry] = cannibalization([
       row(["shoes", "/quiet"], 1, 50, 8),

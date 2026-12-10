@@ -4,7 +4,7 @@ import { defineGoogleTool } from "../lib/define-tool";
 import { refreshable } from "../lib/with-cache";
 import { basisSection } from "../lib/render-basis";
 import { toolText } from "../lib/tool-result";
-import { requireWebsiteProperty, resolveSiteUrl } from "../lib/google/property";
+import { requireWebsiteProperty, resolvePropertyForUrl, resolveSiteUrl } from "../lib/google/property";
 import { inspectUrlOnce } from "../lib/google/inspection-cache";
 import { canonicalDisagrees, summarise } from "../lib/google/inspection-report";
 import type { GoogleReader } from "../lib/google/reader";
@@ -17,8 +17,8 @@ export const schema = {
     .string()
     .optional()
     .describe(
-      "The Search Console property the URL belongs to. Defaults to the URL's own " +
-        "domain, matched against the properties this account can read.",
+      "The Search Console property the URL belongs to. Defaults to the property this " +
+        "account can read that covers the URL.",
     ),
 };
 
@@ -56,12 +56,14 @@ export async function handler(
   { url, siteUrl }: InferSchema<typeof schema>,
   google: GoogleReader,
 ) {
-  // The URL's own domain when the caller did not name a property, which is what
-  // an agent handed a URL will do. Resolution is against the properties the
-  // account holds, so a wrong guess produces a list of what is available rather
-  // than a 404 from Google.
+  // The property covering the URL when the caller did not name one, which is
+  // what an agent handed a URL will do. Resolution is against the properties the
+  // account holds, so a URL none of them covers produces a list of what is
+  // available rather than a refusal from Google.
   if (siteUrl) requireWebsiteProperty(siteUrl, "URL Inspection inspects a page");
-  const property = await resolveSiteUrl(google.searchConsole, siteUrl ?? url);
+  const property = siteUrl
+    ? await resolveSiteUrl(google.searchConsole, siteUrl)
+    : await resolvePropertyForUrl(google.searchConsole, url);
   const inspection = await inspectUrlOnce(google.searchConsole, property, url);
   const summary = summarise(inspection);
 

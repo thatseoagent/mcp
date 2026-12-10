@@ -289,6 +289,24 @@ export interface Ga4Metadata {
   metrics?: Array<{ apiName?: string; uiName?: string; description?: string; customDefinition?: boolean; type?: string }>;
 }
 
+/**
+ * A `checkCompatibility` request: the fields only.
+ *
+ * Not a {@link Ga4ReportQuery}. The endpoint takes dimensions, metrics and their
+ * filters and refuses everything else with a 400 (`Unknown name "dateRanges"`),
+ * which is how this Tool failed on every combination, valid or not.
+ */
+export interface Ga4CompatibilityQuery {
+  property: string;
+  dimensions?: string[];
+  metrics?: string[];
+}
+
+/**
+ * Google's answer, which covers the property's **whole catalog**: every
+ * dimension and metric, each marked against the fields asked about. A caller
+ * wanting a verdict on its own fields has to pick them out.
+ */
 export interface Ga4Compatibility {
   dimensionCompatibilities?: Array<{
     dimensionMetadata?: { apiName?: string };
@@ -306,7 +324,7 @@ export interface AnalyticsReader {
   runPivotReport(query: Ga4PivotQuery): Promise<Ga4Report>;
   runRealtimeReport(query: Ga4RealtimeQuery): Promise<Ga4Report>;
   getMetadata(property: string): Promise<Ga4Metadata>;
-  checkCompatibility(query: Ga4ReportQuery): Promise<Ga4Compatibility>;
+  checkCompatibility(query: Ga4CompatibilityQuery): Promise<Ga4Compatibility>;
   /** Data API v1alpha. Google may change its shape without a version bump. */
   runFunnelReport(query: Ga4FunnelQuery): Promise<Ga4FunnelReport>;
 }

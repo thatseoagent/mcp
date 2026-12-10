@@ -28,7 +28,7 @@
 import { getDomain } from "tldts";
 import { InvalidInputError } from "../invalid-input-error";
 import { UpstreamApiError } from "../upstream-api-error";
-import { propertyDomain, propertyRoot } from "../url-match";
+import { inProperty, propertyDomain, propertyRoot } from "../url-match";
 import type { GscProperty, SearchConsoleReader } from "./reader";
 
 /**
@@ -154,6 +154,44 @@ export async function resolveSiteUrl(
 
   throw siteResolutionError(
     input,
+    properties.map((property) => property.siteUrl),
+  );
+}
+
+/**
+ * The property that covers a page, for a Tool handed a page URL rather than a
+ * property.
+ *
+ * Not {@link resolveSiteUrl}: a page URL starts with `https://`, so it passed as
+ * an already-formatted URL-Prefix Property and `https://example.com/pricing` went
+ * to Google *as the property*. Google refused it with a 403 for every page but
+ * the site's root, which is the one URL that happens to spell its own property.
+ *
+ * Only properties that can return data are candidates: a Platform Property is a
+ * profile, and an unverified one answers 403 for everything. The Domain Property
+ * is preferred, as {@link matchSiteUrl} prefers it; among URL-Prefix Properties
+ * the longest prefix wins, because it is the one the Operator set up for that
+ * section of the site.
+ */
+export async function resolvePropertyForUrl(
+  reader: SearchConsoleReader,
+  url: string,
+): Promise<string> {
+  const properties = await reader.listProperties();
+  const covering = properties.filter(
+    (property) =>
+      !isPlatformProperty(property.siteUrl) &&
+      property.permissionLevel !== "siteUnverifiedUser" &&
+      inProperty(url, property.siteUrl),
+  );
+  const domainProperty = covering.find((property) => propertyDomain(property.siteUrl) !== null);
+  if (domainProperty) return domainProperty.siteUrl;
+
+  const longest = covering.sort((a, b) => b.siteUrl.length - a.siteUrl.length)[0];
+  if (longest) return longest.siteUrl;
+
+  throw siteResolutionError(
+    url,
     properties.map((property) => property.siteUrl),
   );
 }

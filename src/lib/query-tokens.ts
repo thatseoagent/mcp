@@ -30,7 +30,9 @@
  *
  * A stemmer, or a measure of relevance. Plurals are matched by a light rule
  * (`tool`/`tools`, `audit`/`audits`, `país`/`países`) because that is the
- * commonest miss, and nothing further: "running" does not match "run". Every
+ * commonest miss; so is a Spanish verb with its pronouns attached
+ * (`instalarlos`/`instalar`), and a name written as one word or two
+ * (`Context7`/`context 7`). Nothing further: "running" does not match "run". Every
  * reading built on this is ours, a prompt to look at a title, not a statement
  * about how Google matches a query to a page.
  */
@@ -94,9 +96,26 @@ export function tokeniserFor(language: string | null): Tokeniser {
   return { outcome: "language", language: base, significant: significantWith(stopwords) };
 }
 
-/** One word and its plural, by the light rule in the module header. */
+/**
+ * A Spanish infinitive or gerund with its object pronouns attached, and the bare
+ * verb they hang off: "instalarlos" is "instalar", "configurandolo" is
+ * "configurando" (folded, so the written accent is already gone).
+ *
+ * Spanish writes the pronoun onto the verb, so a title promising "cómo
+ * instalarlos" carries the "instalar" its query asks for. Only attached
+ * pronouns are taken off, and only after an `-ar`/`-er`/`-ir` or `-ando`/`-iendo`
+ * ending: anything looser is a stemmer, which this module says it is not.
+ */
+const ENCLITIC = /^(.{2,}(?:ar|er|ir|ando|iendo))(?:se)?(?:me|te|nos|os|lo|la|los|las|le|les|se)$/;
+
+function withoutEnclitic(word: string): string {
+  return ENCLITIC.exec(word)?.[1] ?? word;
+}
+
+/** One word and its plural, or a verb and its attached pronouns. See the module header. */
 function sameWord(a: string, b: string): boolean {
   if (a === b) return true;
+  if (withoutEnclitic(a) === withoutEnclitic(b)) return true;
   const [short, long] = a.length <= b.length ? [a, b] : [b, a];
   if (short.length < 3) return false;
   return long === `${short}s` || long === `${short}es`;
@@ -109,9 +128,35 @@ export interface Coverage {
   missing: string[];
 }
 
-/** Which of these query words appear among these text words. */
+/** Each pair of neighbouring words, written as one: "context 7" gives "context7". */
+function joinedPairs(list: readonly string[]): string[] {
+  return list.slice(1).map((word, index) => `${list[index]}${word}`);
+}
+
+/**
+ * Which of these query words appear among these text words.
+ *
+ * A name is spelled both ways — "Context7" and "context 7" — and a searcher
+ * types whichever. So two neighbouring query words are found together when the
+ * text writes them as one word, and one query word is found when the text
+ * splits it in two.
+ */
 export function coverage(queryWords: readonly string[], textWords: readonly string[]): Coverage {
   const unique = [...new Set(queryWords)];
-  const found = unique.filter((word) => textWords.some((candidate) => sameWord(word, candidate)));
-  return { found, missing: unique.filter((word) => !found.includes(word)) };
+  const candidates = [...textWords, ...joinedPairs(textWords)];
+  const has = (word: string) => candidates.some((candidate) => sameWord(word, candidate));
+
+  const found = new Set(unique.filter(has));
+  queryWords.slice(1).forEach((word, index) => {
+    const previous = queryWords[index];
+    if (has(`${previous}${word}`)) {
+      found.add(previous);
+      found.add(word);
+    }
+  });
+
+  return {
+    found: unique.filter((word) => found.has(word)),
+    missing: unique.filter((word) => !found.has(word)),
+  };
 }

@@ -31,6 +31,9 @@ const SITE: Record<string, Route> = {
   "https://example.com/about/": html(link("/contact#team")),
   "https://example.com/contact": html("contact"),
   "https://example.com/private": html("private", `<meta name="robots" content="noindex">`),
+  // Served, but nothing links to them: the orphans.
+  "https://example.com/hidden": html("hidden"),
+  "https://example.com/lost": html("lost"),
 };
 
 const PAGES: SearchAnalyticsRow[] = [
@@ -74,6 +77,28 @@ describe("site_orphan_pages", () => {
     expect(text).toContain("Only in the sitemap: 2");
     expect(text).toContain("Only in the crawl: 2");
     expect(text).toContain("=== WHAT THIS IS BASED ON ===");
+    expectClean(text);
+  });
+
+  it("lists a URL that now redirects apart from the orphans, and one that does not answer apart from both", async () => {
+    serve({
+      ...SITE,
+      "https://example.com/renamed": { status: 308, headers: { location: "https://example.com/about/" } },
+      "https://example.com/gone": { status: 404 },
+    });
+    const text = textOf(
+      await handler(
+        ARGS,
+        reader([...PAGES, row(["https://example.com/renamed"], 2, 20), row(["https://example.com/gone"], 1, 8)]),
+      ),
+    );
+
+    expect(text).toContain("=== ORPHAN CANDIDATES (2) ===");
+    expect(text).toContain("=== REDIRECTED, NOT ORPHANED (1) ===");
+    expect(text).toContain("https://example.com/renamed → https://example.com/about/ — 20 impressions");
+    expect(text).toContain("=== NOT LINKED, AND DID NOT ANSWER WHEN ASKED (1) ===");
+    expect(text).toContain("https://example.com/gone — ");
+    expect(text).not.toMatch(/renamed — 20 impressions, 2 clicks/);
     expectClean(text);
   });
 

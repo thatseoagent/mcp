@@ -191,9 +191,30 @@ const VERTICAL_PRIORITY_DIRS: Record<Vertical, string[]> = {
   generic:    ["crunchbase.com", "trustpilot.com", "bbb.org", "linkedin.com"],
 };
 
+/**
+ * Is this link a listing on that directory?
+ *
+ * By host, not substring: `u.includes("g2.com")` also matched `blog2.com`. And
+ * LinkedIn is a directory only for a company page — a person's `/in/` profile is
+ * an identity link, which the sameAs check already scores, so counting it here
+ * passed "Links to generic vertical directories" for any site that links its
+ * author's LinkedIn.
+ */
+function isListing(link: string, directory: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(link);
+  } catch {
+    return false;
+  }
+  const host = url.hostname.toLowerCase();
+  if (host !== directory && !host.endsWith(`.${directory}`)) return false;
+  return directory !== "linkedin.com" || url.pathname.toLowerCase().startsWith("/company/");
+}
+
 function detectDirectoryPresence(html: string, sameAsUrls: string[]): string[] {
-  const allLinks = [...sameAsUrls, ...extractOutboundLinks(html)].map((u) => u.toLowerCase());
-  return KNOWN_DIRECTORIES.filter((dir) => allLinks.some((u) => u.includes(dir)));
+  const allLinks = [...sameAsUrls, ...extractOutboundLinks(html)];
+  return KNOWN_DIRECTORIES.filter((dir) => allLinks.some((link) => isListing(link, dir)));
 }
 
 // ── Exported pure functions ────────────────────────────────────────────────────

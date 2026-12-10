@@ -225,10 +225,26 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
     lines.push("Not checked: there was no crawl to compare Search Console's pages against.");
   } else {
     const onOtherHosts = [...gscPages.values()].filter((page) => hostKey(page.url) !== crawlHost);
-    const unreached = [...gscPages.entries()]
+    const notLinked = [...gscPages.entries()]
       .filter(([key, page]) => hostKey(page.url) === crawlHost && !sets.linked.has(key) && !sets.fetched.has(key))
       .map(([key, page]) => ({ ...page, inSitemap: sitemapUrls.has(key) }))
       .sort((a, b) => b.impressions - a.impressions);
+
+    // Each one is asked for before it is called an orphan. Search Console keeps
+    // showing a URL for weeks after it starts redirecting, and nothing on the
+    // site links to a retired URL — so a page renamed with a 308 read as an
+    // orphan, when the site had done exactly the right thing. Only the ones
+    // printed are re-read; the rest are withheld from the list anyway.
+    const reread = await readPages(notLinked.slice(0, MAX_SHOWN).map((page) => page.url));
+    const redirected: Array<(typeof notLinked)[number] & { to: string }> = [];
+    const unanswered: Array<(typeof notLinked)[number] & { reason: string }> = [];
+    const unreached: typeof notLinked = [];
+    notLinked.forEach((page, index) => {
+      const read = reread[index];
+      if (read?.ok && urlKey(read.page.url) !== urlKey(page.url)) redirected.push({ ...page, to: read.page.url });
+      else if (read && !read.ok) unanswered.push({ ...page, reason: read.reason });
+      else unreached.push(page);
+    });
 
     const heading = crawl.truncated
       ? `NOT REACHED WITHIN ${crawl.pagesLimit} PAGES (${unreached.length})`
@@ -261,6 +277,24 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
           { noun: "pages" },
         ),
       );
+    }
+    if (redirected.length > 0) {
+      lines.push("");
+      lines.push(`=== REDIRECTED, NOT ORPHANED (${redirected.length}) ===`);
+      lines.push(
+        "Google still shows these, and each now redirects, so no link to it is expected. Nothing " +
+          "to fix here unless the target is wrong; Google drops the old URL as it recrawls.",
+      );
+      lines.push(...redirected.map((page) => `${page.url} → ${page.to} — ${page.impressions} impressions`));
+    }
+    if (unanswered.length > 0) {
+      lines.push("");
+      lines.push(`=== NOT LINKED, AND DID NOT ANSWER WHEN ASKED (${unanswered.length}) ===`);
+      lines.push(
+        "Google showed these and nothing on the site links to them, but asking for each one now " +
+          "did not return a page, so whether it is an orphan or a retired URL was not judged.",
+      );
+      lines.push(...unanswered.map((page) => `${page.url} — ${page.reason}`));
     }
     if (onOtherHosts.length > 0) {
       lines.push(

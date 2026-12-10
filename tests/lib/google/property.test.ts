@@ -3,6 +3,7 @@ import {
   alternateProperty,
   isFormattedSiteUrl,
   matchSiteUrl,
+  resolvePropertyForUrl,
   resolveSiteUrl,
   withPropertyFallback,
 } from "@/lib/google/property";
@@ -79,6 +80,44 @@ describe("resolving what the Operator named", () => {
     expect(message).toContain("somebody-else.com");
     expect(message).toContain("sc-domain:example.com");
     expect(message).toContain("crawl_site");
+  });
+});
+
+describe("finding the property that covers a page", () => {
+  const holding = (...siteUrls: string[]) =>
+    fakeGoogleReader({
+      searchConsole: {
+        listProperties: async () => siteUrls.map((siteUrl) => ({ siteUrl, permissionLevel: "siteOwner" })),
+      },
+    }).searchConsole;
+
+  it("never sends the page itself as the property", async () => {
+    // A page URL starts with https://, so it used to pass as an already-formatted
+    // URL-Prefix Property, and Google refused every page but the root with a 403.
+    await expect(
+      resolvePropertyForUrl(holding("https://www.example.com/"), "https://www.example.com/guide"),
+    ).resolves.toBe("https://www.example.com/");
+  });
+
+  it("prefers the Domain Property, then the longest prefix", async () => {
+    await expect(resolvePropertyForUrl(reader(), "https://shop.example.com/cart")).resolves.toBe(
+      "sc-domain:example.com",
+    );
+    await expect(
+      resolvePropertyForUrl(
+        holding("https://example.com/", "https://example.com/blog/"),
+        "https://example.com/blog/post",
+      ),
+    ).resolves.toBe("https://example.com/blog/");
+  });
+
+  it("skips a property it cannot read, and lists what there is when nothing covers the page", async () => {
+    const failure = await resolvePropertyForUrl(reader(), "https://unverified.example.net/page").catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(InvalidInputError);
+    expect((failure as Error).message).toContain("sc-domain:example.com");
   });
 });
 

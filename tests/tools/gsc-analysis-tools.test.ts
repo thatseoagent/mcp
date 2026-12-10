@@ -243,6 +243,33 @@ describe("gsc_search_appearance and gsc_serp_features_gap", () => {
     expect(text).toContain("not a checklist");
     expect(text).toContain("manual action");
   });
+
+  it("recognises Google's upper-case values, video included", async () => {
+    // What Google really sends: `VIDEO`, `REVIEW_SNIPPET`, `PRODUCT_SNIPPETS`.
+    const google = readerWith({
+      searchAppearance: [
+        row(["VIDEO"], 5, 100, 4),
+        row(["REVIEW_SNIPPET"], 5, 100, 4),
+        row(["PRODUCT_SNIPPETS"], 5, 100, 4),
+      ],
+      "": [row([], 10, 1000, 8)],
+    });
+
+    const text = textOf(await serpGap(window, google));
+
+    expect(text).toContain("=== NOT APPEARING IN (1) ===");
+    expect(text).toContain("FAQ rich results — would need");
+    expect(text).not.toContain("Videos — would need");
+  });
+
+  it("never reports breadcrumbs as missing, since Search Analytics does not report them", async () => {
+    const google = readerWith({ searchAppearance: [], "": [row([], 10, 1000, 8)] });
+
+    const text = textOf(await serpGap(window, google));
+
+    expect(text).not.toContain("Breadcrumbs");
+    expect(text).not.toContain("Sitelinks searchbox");
+  });
 });
 
 describe("gsc_discover_performance", () => {

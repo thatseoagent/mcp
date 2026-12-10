@@ -204,25 +204,48 @@ export interface Cannibalization {
  * ranking for the same term is usually correct. The Tools say this rather than
  * presenting the list as a defect.
  *
+ * ── One page, however many anchors ──
+ *
+ * Search Console reports a sitelink to a section (`/guide#install`) as a page of
+ * its own, so a single page with sitelinks read as three pages competing for its
+ * own brand query. Rows are merged on the URL without its fragment before
+ * anything is counted. Clicks add up, because each click landed on one link.
+ * Impressions do not: the anchors are shown *with* the page in the same result,
+ * so the merged page takes the largest of its rows rather than their sum, and
+ * the best position any of them reached.
+ *
  * Takes rows dimensioned `["query", "page"]`.
  */
 export function cannibalization(
   rows: readonly SearchAnalyticsRow[],
   minImpressionsPerPage = 10,
 ): Cannibalization[] {
-  const byQuery = new Map<string, Cannibalization["pages"]>();
+  const byQuery = new Map<string, Map<string, Cannibalization["pages"][number]>>();
 
   for (const row of rows) {
-    if (row.impressions < minImpressionsPerPage) continue;
     const query = keyOf(row, 0);
-    const page = keyOf(row, 1);
-    byQuery.set(query, [
-      ...(byQuery.get(query) ?? []),
-      { page, clicks: row.clicks, impressions: row.impressions, position: positionOf(row) },
-    ]);
+    const page = keyOf(row, 1).split("#")[0];
+    const pages = byQuery.get(query) ?? new Map<string, Cannibalization["pages"][number]>();
+    const seen = pages.get(page);
+    pages.set(
+      page,
+      seen
+        ? {
+            page,
+            clicks: seen.clicks + row.clicks,
+            impressions: Math.max(seen.impressions, row.impressions),
+            position: Math.min(seen.position, positionOf(row)),
+          }
+        : { page, clicks: row.clicks, impressions: row.impressions, position: positionOf(row) },
+    );
+    byQuery.set(query, pages);
   }
 
   return [...byQuery.entries()]
+    .map(([query, pages]) => [
+      query,
+      [...pages.values()].filter((page) => page.impressions >= minImpressionsPerPage),
+    ] as const)
     .filter(([, pages]) => pages.length > 1)
     .map(([query, pages]) => ({
       query,

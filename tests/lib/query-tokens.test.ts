@@ -29,6 +29,26 @@ describe("query tokens", () => {
     expect(result.missing).toEqual([]);
   });
 
+  it("reads a Spanish verb with its pronouns attached as the verb", () => {
+    const result = coverage(
+      significant("es", "instalar plugins claude code"),
+      words("Plugins de Claude Code: qué son y cómo instalarlos"),
+    );
+    expect(result.missing).toEqual([]);
+    expect(coverage(["configurar"], words("configurarlo paso a paso")).missing).toEqual([]);
+  });
+
+  it("does not strip what only looks like a pronoun", () => {
+    // "pelos" is not "pe" + "los": the rule needs a verb ending before it.
+    expect(coverage(["pe"], words("pelos")).missing).toEqual(["pe"]);
+    expect(coverage(["solar"], words("solares")).missing).toEqual([]);
+  });
+
+  it("matches a name written as one word or as two", () => {
+    expect(coverage(significant("es", "context 7 mcp"), words("Context7 vs DeepWiki: MCP")).missing).toEqual([]);
+    expect(coverage(significant("es", "context7"), words("Qué es Context 7")).missing).toEqual([]);
+  });
+
   it("names the words a title is missing", () => {
     const result = coverage(significant("en", "free seo checker"), words("SEO Checker"));
     expect(result.missing).toEqual(["free"]);

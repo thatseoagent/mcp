@@ -106,7 +106,7 @@ async function readPage(url: string, timeout: number): Promise<PageReachability>
     // `seo_geo_score` and `ai_visibility_score` run, reading the Operator's page
     // with our product token, and `http-client.ts` says the two obligations bind
     // every fetch. They did not bind this one.
-    const { response } = await fetchAnyStatus(url, { method: "GET", timeout });
+    const { response, finalUrl } = await fetchAnyStatus(url, { method: "GET", timeout });
 
     if (!response.ok) {
       return { ok: false, status: response.status, reason: describeHttpStatus(response.status) };
@@ -126,7 +126,10 @@ async function readPage(url: string, timeout: number): Promise<PageReachability>
       };
     }
 
-    return { ok: true, status: response.status, html, headers, finalUrl: response.url || url };
+    // The guard's own record of the last hop, not `response.url`: the guard
+    // follows redirects one request at a time, and a response that does not
+    // carry its URL made a redirected page look as if it had not moved.
+    return { ok: true, status: response.status, html, headers, finalUrl };
   } catch (error) {
     // A refusal is not a failure to reach, and flattening it into one is the
     // mistake `RobotsDisallowedError` was given its own type to prevent:

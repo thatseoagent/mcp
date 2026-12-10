@@ -2,12 +2,7 @@ import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
 import { defineGoogleTool } from "../lib/define-tool";
 import { toolText } from "../lib/tool-result";
-import {
-  DEFAULT_END,
-  DEFAULT_START,
-  ga4Property,
-  ga4PropertySchema,
-} from "../lib/google/ga4-tool-shape";
+import { ga4Property, ga4PropertySchema } from "../lib/google/ga4-tool-shape";
 import type { GoogleReader } from "../lib/google/reader";
 
 export const schema = {
@@ -45,34 +40,57 @@ const VERDICTS: Record<string, string> = {
   INCOMPATIBLE: "cannot — drop it, or drop what conflicts with it",
 };
 
+interface Verdict {
+  name: string;
+  /** `undefined` when Google's answer did not mention the field at all. */
+  compatibility?: string;
+}
+
+/**
+ * Google's verdict on each field the caller named, in the caller's order.
+ *
+ * Google answers for its whole catalog — every dimension and metric the property
+ * has, each marked against the fields asked about — so a combination GA4
+ * accepts still comes back with unrelated fields marked INCOMPATIBLE. Reading
+ * every INCOMPATIBLE entry as the verdict blamed the caller's combination on
+ * fields they never asked about.
+ */
+function verdictsFor(
+  catalog: Array<{ apiName?: string; compatibility?: string }>,
+  asked: readonly string[],
+): Verdict[] {
+  return asked.map((name) => ({
+    name,
+    compatibility: catalog.find((entry) => entry.apiName === name)?.compatibility,
+  }));
+}
+
 export async function handler(
   { propertyId, metrics, dimensions }: InferSchema<typeof schema>,
   google: GoogleReader,
 ) {
   const { property, header } = ga4Property(propertyId, { title: "ANALYTICS COMPATIBILITY" });
 
-  const result = await google.analytics.checkCompatibility({
-    property,
-    // The API wants a report-shaped request. The dates are irrelevant to the
-    // answer — compatibility is a property of the field combination, not of the
-    // window — so the ordinary defaults are used rather than asking the caller
-    // for dates that change nothing.
-    dateRanges: [{ startDate: DEFAULT_START, endDate: DEFAULT_END }],
+  const result = await google.analytics.checkCompatibility({ property, metrics, dimensions });
+
+  const dimensionVerdicts = verdictsFor(
+    (result.dimensionCompatibilities ?? []).map((entry) => ({
+      apiName: entry.dimensionMetadata?.apiName,
+      compatibility: entry.compatibility,
+    })),
+    dimensions ?? [],
+  );
+  const metricVerdicts = verdictsFor(
+    (result.metricCompatibilities ?? []).map((entry) => ({
+      apiName: entry.metricMetadata?.apiName,
+      compatibility: entry.compatibility,
+    })),
     metrics,
-    dimensions,
-  });
+  );
 
-  const dimensionVerdicts = result.dimensionCompatibilities ?? [];
-  const metricVerdicts = result.metricCompatibilities ?? [];
-
-  const incompatible = [
-    ...dimensionVerdicts
-      .filter((entry) => entry.compatibility === "INCOMPATIBLE")
-      .map((entry) => entry.dimensionMetadata?.apiName ?? "(unnamed dimension)"),
-    ...metricVerdicts
-      .filter((entry) => entry.compatibility === "INCOMPATIBLE")
-      .map((entry) => entry.metricMetadata?.apiName ?? "(unnamed metric)"),
-  ];
+  const asked = [...dimensionVerdicts, ...metricVerdicts];
+  const incompatible = asked.filter((entry) => entry.compatibility === "INCOMPATIBLE").map((entry) => entry.name);
+  const unreported = asked.filter((entry) => entry.compatibility === undefined).map((entry) => entry.name);
 
   const lines: string[] = [...header];
   lines.push(`Metrics asked about: ${metrics.join(", ")}`);
@@ -81,21 +99,24 @@ export async function handler(
   }
 
   lines.push("");
-  if (incompatible.length === 0) {
-    lines.push("This combination is reportable. Every field GA4 was asked about works with the");
-    lines.push("others, so ga4_run_report will accept it.");
-  } else {
+  if (incompatible.length > 0) {
     lines.push(`GA4 will refuse this combination because of: ${incompatible.join(", ")}.`);
     lines.push("");
     lines.push("This is a scope conflict rather than a missing field: GA4 will not report a");
     lines.push("user-scoped dimension alongside an event-scoped metric, and similar pairs.");
     lines.push("Drop one side, or run two reports.");
+  } else if (unreported.length > 0) {
+    // Not "reportable": a field GA4 did not mention is usually a name this
+    // property does not have, and ga4_run_report would refuse that too.
+    lines.push(`GA4 gave no verdict for: ${unreported.join(", ")}.`);
+    lines.push("A field missing from its answer is usually a name this property does not have;");
+    lines.push("check the spelling with ga4_metadata. Nothing else asked about conflicts.");
+  } else {
+    lines.push("This combination is reportable. Every field GA4 was asked about works with the");
+    lines.push("others, so ga4_run_report will accept it.");
   }
 
-  const detail = (
-    heading: string,
-    entries: Array<{ name: string; compatibility?: string }>,
-  ): string[] => {
+  const detail = (heading: string, entries: Verdict[]): string[] => {
     if (entries.length === 0) return [];
     const out = ["", `=== ${heading} ===`];
     for (const entry of entries) {
@@ -105,24 +126,8 @@ export async function handler(
     return out;
   };
 
-  lines.push(
-    ...detail(
-      "DIMENSIONS",
-      dimensionVerdicts.map((entry) => ({
-        name: entry.dimensionMetadata?.apiName ?? "(unnamed)",
-        compatibility: entry.compatibility,
-      })),
-    ),
-  );
-  lines.push(
-    ...detail(
-      "METRICS",
-      metricVerdicts.map((entry) => ({
-        name: entry.metricMetadata?.apiName ?? "(unnamed)",
-        compatibility: entry.compatibility,
-      })),
-    ),
-  );
+  lines.push(...detail("DIMENSIONS", dimensionVerdicts));
+  lines.push(...detail("METRICS", metricVerdicts));
 
   return toolText(lines.join("\n"));
 }

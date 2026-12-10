@@ -135,10 +135,15 @@ export class UpstreamApiError extends Error {
    */
   readonly refusal: GoogleRefusal | null;
 
-  constructor(service: string, status: number, refusal: GoogleRefusal | null = null) {
+  constructor(
+    service: string,
+    status: number,
+    refusal: GoogleRefusal | null = null,
+    credential: Credential = "key",
+  ) {
     super(
       `${service} returned HTTP ${status}. ` +
-        (refusal ? describeRefusal(refusal) : describeUpstreamStatus(status)),
+        (refusal ? describeRefusal(refusal) : describeUpstreamStatus(status, credential)),
     );
     this.name = "UpstreamApiError";
     this.status = status;
@@ -155,27 +160,48 @@ export class UpstreamApiError extends Error {
    * must not travel in the message. Splitting them is how a caller ends up doing
    * one and forgetting the other.
    */
-  static async fromResponse(service: string, response: Response): Promise<UpstreamApiError> {
+  static async fromResponse(
+    service: string,
+    response: Response,
+    credential: Credential = "key",
+  ): Promise<UpstreamApiError> {
     const body = await response.text().catch(() => "");
     if (body) logError(`${service} returned HTTP ${response.status}`, body.slice(0, 1_000));
-    return new UpstreamApiError(service, response.status, readGoogleRefusal(body));
+    return new UpstreamApiError(service, response.status, readGoogleRefusal(body), credential);
   }
 }
+
+/**
+ * What the request was signed with: an API key from the environment, or the
+ * Operator's Google login.
+ *
+ * The status sentences differ because the fixes do. A 403 on a key is a key
+ * problem; a 403 on the login is almost always a property or resource the
+ * signed-in account cannot read, and telling that Operator to check "the key"
+ * sent them to a credential they never configured.
+ */
+export type Credential = "key" | "oauth";
 
 /**
  * What a status means when the thing that returned it is an API rather than a
  * page. Each sentence says what the Operator can do about it, because that is
  * the only reason to print a status at all.
  */
-function describeUpstreamStatus(status: number): string {
+function describeUpstreamStatus(status: number, credential: Credential): string {
   if (status === 400) {
-    return "The request was rejected. This usually means the configured key is wrong or the request asked for something the API does not accept.";
+    return credential === "oauth"
+      ? "The request was rejected: it asked for something the API does not accept, such as a field name, or a combination of fields, it does not support."
+      : "The request was rejected. This usually means the configured key is wrong or the request asked for something the API does not accept.";
   }
   if (status === 401 || status === 403) {
-    return "The key was refused. Check that it is valid, that the API is enabled for its project, and that any referrer or IP restriction on it allows this machine.";
+    return credential === "oauth"
+      ? "The signed-in Google account was refused. Usually it cannot read the property or resource this asked about: check the identifier against gsc_list_properties or ga4_list_properties. If those also fail, the login has lapsed; run `pnpm mcp-auth` again."
+      : "The key was refused. Check that it is valid, that the API is enabled for its project, and that any referrer or IP restriction on it allows this machine.";
   }
   if (status === 429) {
-    return "The quota for this key is exhausted. Retrying later should work; a persistent 429 means the quota needs raising.";
+    return credential === "oauth"
+      ? "The quota for this Google account or its Cloud project is exhausted. Retrying later should work; a persistent 429 means the quota needs raising."
+      : "The quota for this key is exhausted. Retrying later should work; a persistent 429 means the quota needs raising.";
   }
   if (status >= 500) {
     return "The API failed on its own side. Nothing here is misconfigured; retrying shortly usually works.";

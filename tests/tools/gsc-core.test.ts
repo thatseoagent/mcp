@@ -122,6 +122,23 @@ describe("gsc_inspect_url", () => {
     expect(text).toContain("Chosen by Google: https://example.com/page");
   });
 
+  it("inspects under the property covering the page, not under the page", async () => {
+    let askedProperty = "";
+    const google = fakeGoogleReader({
+      searchConsole: {
+        inspectUrl: async (property: string) => {
+          askedProperty = property;
+          return { inspectionResult: { indexStatusResult: { verdict: "PASS" } } };
+        },
+      },
+    });
+
+    const text = textOf(await inspectUrl({ ...args, url: "https://example.com/deep/page" }, google));
+
+    expect(askedProperty).toBe("sc-domain:example.com");
+    expect(text).toContain("Property: sc-domain:example.com");
+  });
+
   it("calls out a canonical Google disagreed with", async () => {
     // The most useful thing an inspection says, and the most often misread.
     const text = textOf(
@@ -288,12 +305,33 @@ describe("gsc_bulk_url_inspection", () => {
 describe("the sitemap Tools", () => {
   const args = { ...base, siteUrl: "example.com" };
 
-  it("reports what a sitemap declares against what is indexed", async () => {
+  it("reports what a sitemap declares, and never Google's retired indexed count", async () => {
     const text = textOf(await listSitemaps(args, fakeGoogleReader()));
 
     expect(text).toContain("https://example.com/sitemap.xml");
-    expect(text).toContain("web: 412 submitted, 398 indexed");
-    expect(text).toContain("97% of what this sitemap declares is indexed");
+    expect(text).toContain("web: 412 submitted");
+    expect(text).not.toContain("398");
+    expect(text).toContain("Indexed: not reported");
+    expect(text).toContain("gsc_index_coverage_analysis");
+  });
+
+  it("does not read the 0 Google sends in the deprecated indexed field as unindexed pages", async () => {
+    const text = textOf(
+      await listSitemaps(
+        args,
+        fakeGoogleReader({
+          searchConsole: {
+            listSitemaps: async () => [
+              { path: "https://example.com/sitemap.xml", contents: [{ type: "web", submitted: "229", indexed: "0" }] },
+            ],
+          },
+        }),
+      ),
+    );
+
+    expect(text).toContain("web: 229 submitted");
+    expect(text).not.toContain("0 indexed");
+    expect(text).not.toContain("worth looking at");
   });
 
   it("says a missing count is not reported yet rather than zero", async () => {

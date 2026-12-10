@@ -11,7 +11,7 @@ import {
   extractSchemaType,
   type ValidationResult,
 } from "../schema-validator";
-import { type JsonValue, type Result, success, failure } from "../type-guards";
+import { type JsonValue, type Result, success, failure, isRecord } from "../type-guards";
 
 export interface JsonLdSchema {
   format: "json-ld";
@@ -165,16 +165,42 @@ function detectJsonLd($: CheerioAPI): JsonLdSchema[] {
   // A block is usually one object whose `@graph` holds the nodes — the shape Yoast
   // and Rank Math emit — and reading the wrapper instead recorded the whole page as
   // a single schema of type "Unknown" that failed validation.
+  const contexts = inheritedContexts(payloads);
   for (const schema of declaredNodes(payloads)) {
     schemas.push({
       format: "json-ld",
       type: extractSchemaType(schema) || "Unknown",
       raw: schema as JsonValue,
-      validation: validateSchema(schema),
+      validation: validateSchema(schema, undefined, contexts.get(schema)),
     });
   }
 
   return schemas;
+}
+
+/**
+ * The `@context` in force at every object of these payloads.
+ *
+ * Flattening a `@graph` hands each node to the validator on its own, cut off
+ * from the wrapper that declared the context for all of them. JSON-LD carries a
+ * context down to everything nested under it, so each object is mapped to its
+ * own context or, failing that, its nearest ancestor's.
+ */
+function inheritedContexts(payloads: readonly unknown[]): WeakMap<object, unknown> {
+  const contexts = new WeakMap<object, unknown>();
+  const walk = (value: unknown, inherited: unknown, depth: number): void => {
+    if (depth > 8) return;
+    if (Array.isArray(value)) {
+      for (const entry of value) walk(entry, inherited, depth + 1);
+      return;
+    }
+    if (!isRecord(value)) return;
+    const context = value["@context"] ?? inherited;
+    contexts.set(value, context);
+    for (const child of Object.values(value)) walk(child, context, depth + 1);
+  };
+  for (const payload of payloads) walk(payload, undefined, 0);
+  return contexts;
 }
 
 /**

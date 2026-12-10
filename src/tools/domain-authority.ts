@@ -39,7 +39,7 @@ export const metadata: ToolMetadata = {
     "Open PageRank: a 0–10 score, the global rank, referring domains and the change over a year. " +
     "It is Open PageRank's own estimate from the Common Crawl link graph, not a Google metric. A " +
     "domain outside their dataset is reported as not ranked, not as zero. " +
-    `Needs ${OPEN_PAGERANK_REQUIREMENT.variable}; without it this Tool returns an error saying so.`,
+    `Needs ${OPEN_PAGERANK_REQUIREMENT.variable}.`,
   annotations: {
     title: "Compare domain authority (Open PageRank)",
     readOnlyHint: true,

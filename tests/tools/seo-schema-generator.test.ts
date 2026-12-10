@@ -23,6 +23,25 @@ describe("seo_schema_generator", () => {
     expect(text).toContain('<script type="application/ld+json">');
   });
 
+  it("refuses a field the chosen type does not read, rather than dropping it", async () => {
+    const result = await seoSchemaGenerator({ type: "Article", data: { headline: "H", prepTime: "PT20M" } });
+
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain("Article does not read `prepTime`");
+  });
+
+  it("keeps a recipe author's URL and a search page's own query", async () => {
+    const recipe = textOf(
+      await seoSchemaGenerator({ type: "Recipe", data: { author: { name: "Ana", url: "https://example.com/ana" } } }),
+    );
+    const site = textOf(
+      await seoSchemaGenerator({ type: "WebSite", data: { searchUrl: "https://example.com/?post_type=product" } }),
+    );
+
+    expect(recipe).toContain('"url": "https://example.com/ana"');
+    expect(site).toContain("https://example.com/?post_type=product&q={search_term_string}");
+  });
+
   it("names every placeholder left to fill in rather than passing them off as data", async () => {
     const text = textOf(await seoSchemaGenerator({ type: "Organization", data: {} }));
 

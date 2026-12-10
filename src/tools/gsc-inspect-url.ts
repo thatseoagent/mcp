@@ -12,7 +12,7 @@ import { capped } from "@/lib/render-list";
 
 export const schema = {
   ...refreshable,
-  url: z.string().url().describe("The exact URL to inspect, as Google would crawl it"),
+  url: z.url().describe("The exact URL to inspect, as Google would crawl it"),
   siteUrl: z
     .string()
     .optional()
@@ -28,8 +28,7 @@ export const metadata: ToolMetadata = {
     "Ask Google what it knows about one URL: whether it is indexed, which canonical " +
     "Google chose, when it was last crawled, what robots.txt and the indexing " +
     "directives say, and any rich results detected. Note that Google rations these " +
-    "inspections per property per day. Needs the Google login; without it this Tool " +
-    "says so.",
+    "inspections per property per day. Needs the Google login.",
   annotations: {
     title: "Inspect a URL in Search Console",
     readOnlyHint: true,

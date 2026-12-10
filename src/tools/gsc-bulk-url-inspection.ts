@@ -29,7 +29,7 @@ const CONCURRENCY = 5;
 export const schema = {
   ...refreshable,
   urls: z
-    .array(z.string().url())
+    .array(z.url())
     .describe(`The URLs to inspect. Up to ${MAX_URLS}; more than that is clamped, not refused.`),
   siteUrl: z
     .string()
@@ -46,7 +46,7 @@ export const metadata: ToolMetadata = {
     "Inspect many URLs in Search Console at once and report which are indexed, which " +
     "are not, and where Google chose a different canonical. Google rations these " +
     "inspections per property per day, so a URL already inspected in this session is " +
-    "not inspected again. Needs the Google login; without it this Tool says so.",
+    "not inspected again. Needs the Google login.",
   annotations: {
     title: "Inspect many URLs in Search Console",
     readOnlyHint: true,

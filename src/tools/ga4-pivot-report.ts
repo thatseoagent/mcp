@@ -9,15 +9,15 @@ import type { GoogleReader } from "@/lib/google/reader";
 
 export const schema = {
   ...ga4WindowSchema,
-  metrics: z.array(z.string()).describe("GA4 metric API names, e.g. ['sessions']"),
+  metrics: z.array(z.string()).min(1).describe("GA4 metric API names, as ga4_metadata lists them, e.g. ['sessions']."),
   rowDimension: z
     .string()
-    .describe("The dimension down the side, e.g. 'landingPage'"),
+    .describe("The GA4 dimension API name for the rows, e.g. 'landingPage'."),
   columnDimension: z
     .string()
-    .describe("The dimension across the top, e.g. 'sessionDefaultChannelGroup'"),
-  rowLimit: z.number().int().optional().describe("How many rows down the side. Default 25."),
-  columnLimit: z.number().int().optional().describe("How many columns across. Default 10."),
+    .describe("The GA4 dimension API name for the columns, e.g. 'sessionDefaultChannelGroup'."),
+  rowLimit: z.number().int().min(1).optional().describe("How many rows down the side. Default 25."),
+  columnLimit: z.number().int().min(1).optional().describe("How many columns across. Default 10."),
 };
 
 export const metadata: ToolMetadata = {
@@ -25,8 +25,7 @@ export const metadata: ToolMetadata = {
   description:
     "Cross two Analytics dimensions against each other — landing pages by channel, " +
     "devices by country — instead of listing them separately. Use this when the " +
-    "question is 'which of these, broken down by those'. Needs the Google login; " +
-    "without it this Tool says so.",
+    "question is 'which of these, broken down by those'. Needs the Google login.",
   annotations: {
     title: "Run an Analytics pivot report",
     readOnlyHint: true,
@@ -86,12 +85,30 @@ export async function handler(
     ],
   });
 
+  const rows = rowLimit ?? DEFAULT_ROWS;
+  const columns = columnLimit ?? DEFAULT_COLUMNS;
   const table = readReport(report);
+
+  // A pivot has no `rowCount`, so `readReport` cannot see it was cut short.
+  // Each pivot's header says how many values its dimension has instead.
+  const [rowHeader, columnHeader] = report.pivotHeaders ?? [];
+  for (const [name, header, limit, argument] of [
+    [rowDimension, rowHeader, rows, "rowLimit"],
+    [columnDimension, columnHeader, columns, "columnLimit"],
+  ] as const) {
+    if (header?.rowCount !== undefined && header.rowCount > limit) {
+      table.caveats.push(
+        `${name} has ${header.rowCount} values in this window and ${limit} are shown, the ` +
+          `highest first. Raise \`${argument}\` to see more.`,
+      );
+    }
+  }
 
   const lines: string[] = [...window.header];
   lines.push(`Rows: ${rowDimension} — Columns: ${columnDimension}`);
   lines.push("");
-  lines.push(...renderReport(table));
+  // Every cell asked for: rows times columns. Fifty cut a 25-by-10 pivot to its first five rows.
+  lines.push(...renderReport(table, { shown: rows * columns }));
   lines.push(...basisSection(reportBasis(table)));
 
   return toolText(lines.join("\n"));

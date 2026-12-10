@@ -107,6 +107,8 @@ export type Strategy = "mobile" | "desktop";
 export interface LighthouseAuditResult {
   id: string;
   title: string;
+  /** The Lighthouse category the audit was failed under, e.g. `accessibility`. */
+  category?: string;
   score: number | null;
   displayValue?: string;
   description?: string;
@@ -238,8 +240,13 @@ export function runPageSpeedInsights(
  * `["performance","seo"]`. Every extra key is a duplicate call taking tens of
  * seconds and one more request out of a finite daily quota.
  */
-function cacheableCategories(categories: string[] | undefined): string {
-  return [...(categories ?? DEFAULT_CATEGORIES)].sort().join(",");
+function cacheableCategories(categories: readonly PsiCategory[] | undefined): string {
+  return [...categoriesAsked(categories)].sort().join(",");
+}
+
+/** The categories to run. An empty list means the default, as an omitted one does: PSI would run performance alone. */
+function categoriesAsked(categories: readonly PsiCategory[] | undefined): readonly PsiCategory[] {
+  return categories && categories.length > 0 ? categories : DEFAULT_CATEGORIES;
 }
 
 /**
@@ -257,7 +264,7 @@ function cacheableCategories(categories: string[] | undefined): string {
 async function fetchInsights(
   params: PageSpeedInsightsParams & { strategy: Strategy },
 ): Promise<PageSpeedInsightsResult> {
-  const asked: PsiCategory[] = [...(params.categories ?? DEFAULT_CATEGORIES)];
+  const asked: PsiCategory[] = [...categoriesAsked(params.categories)];
   const wantsAgentic = asked.includes("agentic-browsing");
   const unlisted = asked.filter((c) => UNLISTED_CATEGORIES.includes(c));
 
@@ -332,7 +339,15 @@ function readInsights(
   const audits = isRecord(lhr.audits) ? lhr.audits : {};
   const categories = isRecord(lhr.categories) ? lhr.categories : {};
 
-  const failedAudits = collectFailedAudits(audits, categories.performance);
+  // Every category that ran, not performance alone: an accessibility or SEO
+  // score of 70 came with no word on which audits cost the 30 points. An audit
+  // listed under two categories is reported once, under the first.
+  const seen = new Set<string>();
+  const failedAudits = (["performance", "accessibility", "best-practices", "seo"] as const).flatMap((name) =>
+    collectFailedAudits(audits, categories[name])
+      .filter((audit) => !seen.has(audit.id) && seen.add(audit.id))
+      .map((audit) => ({ ...audit, category: name })),
+  );
   const metrics = readLabMetrics(audits.metrics);
 
   const agentic = categories["agentic-browsing"];

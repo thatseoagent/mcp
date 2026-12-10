@@ -20,7 +20,7 @@ export const metadata: ToolMetadata = {
     "List the dimensions and metrics this Analytics property supports, including the " +
     "custom ones defined for it. Use this before ga4_run_report to find the right API " +
     "names — GA4 rejects a report naming a field the property does not have. Needs " +
-    "the Google login; without it this Tool says so.",
+    "the Google login.",
   annotations: {
     title: "List Analytics dimensions and metrics",
     readOnlyHint: true,

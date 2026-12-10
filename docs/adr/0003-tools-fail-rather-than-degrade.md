@@ -1,5 +1,10 @@
 # A Tool fails rather than degrading
 
+> **Superseded in part by [ADR-0007](./0007-the-site-audit-runs-what-it-can.md)**:
+> `run_site_audit` no longer refuses without Google access. It runs the sections
+> it can and lists the ones it left out, with the reason. The rule below still
+> holds for every other Tool, and so does "a scored Tool states its coverage".
+
 A Tool that cannot do its whole job returns an error naming what to configure. It
 never returns a smaller result instead. This holds even for `run_site_audit`, the
 entry-point tool, and even though the codebase can produce a credential-free Basic

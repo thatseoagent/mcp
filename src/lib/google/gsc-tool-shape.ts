@@ -10,29 +10,54 @@
 import { z } from "zod";
 import { refreshable } from "@/lib/with-cache";
 import { requireWebsiteProperty, withPropertyFallback } from "./property";
-import { resolveWindow } from "./gsc-dates";
+import { isIsoDate, resolveWindow, retentionStart } from "./gsc-dates";
 import { basisSection, type Basis } from "@/lib/render-basis";
+import { InvalidInputError } from "@/lib/invalid-input-error";
 import type { SearchAnalyticsQuery, SearchAnalyticsRow, SearchConsoleReader } from "./reader";
+
+/**
+ * A Search Console date. Checked here so a malformed one is refused with its
+ * name, rather than sent to Google and returned as an anonymous 400.
+ */
+export const gscDate = () =>
+  z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "must be a date written YYYY-MM-DD")
+    .refine(isIsoDate, "must be a real calendar date");
 
 /** The window arguments, for a Tool that reads Search Console without a `siteUrl`. */
 export const gscDatesSchema = {
-  startDate: z.string().optional().describe("YYYY-MM-DD. Defaults to `days` before the end date."),
-  endDate: z
-    .string()
+  startDate: gscDate()
     .optional()
-    .describe("YYYY-MM-DD. Defaults to 3 days ago, because Search Console data lags."),
-  days: z.number().int().optional().describe("Window length when no dates are given. Default 28."),
+    .describe("First day, YYYY-MM-DD. Default: `days` days back from `endDate`."),
+  endDate: gscDate()
+    .optional()
+    .describe("Last day, YYYY-MM-DD. Default: 3 days ago, the latest finished day."),
+  days: z
+    .number()
+    .int()
+    .min(1)
+    .optional()
+    .describe("Window length when `startDate` is not given. Default 28."),
+};
+
+/**
+ * The property argument, described once. Every Tool that takes it resolves a
+ * bare domain against the properties the account can read.
+ */
+export const gscSiteUrlSchema = {
+  siteUrl: z
+    .string()
+    .describe(
+      "A property as gsc_list_properties prints it (`sc-domain:example.com`, " +
+        "`https://www.example.com/`), or a bare `example.com`.",
+    ),
 };
 
 /** The arguments every analysis Tool takes, described once. */
 export const gscWindowSchema = {
   ...refreshable,
-  siteUrl: z
-    .string()
-    .describe(
-      "The Search Console property, or just the domain. `example.com`, " +
-        "`sc-domain:example.com` and `https://example.com/` are all accepted.",
-    ),
+  ...gscSiteUrlSchema,
   ...gscDatesSchema,
 };
 
@@ -281,8 +306,23 @@ export async function readPrecedingWindow(
   reader: SearchConsoleReader,
   fetched: FetchedRows,
   options: ReadOptions = {},
+  now = new Date(),
 ): Promise<Comparison> {
   const before = precedingWindow(fetched.startDate, fetched.endDate);
+
+  // Refused rather than read short. A comparison window that reaches past
+  // Google's sixteen months comes back missing its oldest days, so every query
+  // from them reads as new and none as lost — with nothing in the rows to say so.
+  const earliest = retentionStart(now);
+  if (before.startDate < earliest) {
+    const held = Math.round((Date.parse(fetched.endDate) - Date.parse(earliest)) / 86_400_000) + 1;
+    throw new InvalidInputError(
+      `This compares the window with the one before it, which would start ${before.startDate}, ` +
+        `and Google keeps Search Analytics only back to ${earliest}. Use a window of at most ` +
+        `${Math.floor(held / 2)} days ending ${fetched.endDate}, so both halves are ones Google still holds.`,
+    );
+  }
+
   const rows = await readAgain(reader, fetched, { ...options, window: before });
 
   return {
@@ -329,7 +369,7 @@ function whatTheseRowsAre(rowCount: number, limit: number): Basis {
   if (rowCount >= limit) {
     read.push(
       `That is the full page asked for, so there are almost certainly more rows and this ` +
-        `analysis has not seen them. Narrow the window or raise the limit.`,
+        `analysis has not seen them. A shorter window returns fewer rows.`,
     );
   }
 

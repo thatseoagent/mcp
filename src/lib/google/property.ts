@@ -92,8 +92,14 @@ function domainOfProperty(siteUrl: string): string | null {
 /**
  * The property matching a bare domain, or `null`.
  *
- * Pure, so the matching rule can be tested without a reader. The Domain Property
- * is preferred when both exist.
+ * Pure, so the matching rule can be tested without a reader. Preferred, in order:
+ * a property this account can read over one it cannot (`siteUnverifiedUser`,
+ * which Google answers with nothing), the Domain Property over a URL-Prefix one,
+ * and the shortest URL-Prefix — the site's root — over a section of it.
+ *
+ * Readable first because the Domain Property won outright, so an account holding
+ * an unverified `sc-domain:` beside a verified `https://www.` prefix had every
+ * Tool answer about the one that returns nothing.
  */
 export function matchSiteUrl(input: string, properties: readonly GscProperty[]): string | null {
   if (isFormattedSiteUrl(input)) return input;
@@ -108,8 +114,16 @@ export function matchSiteUrl(input: string, properties: readonly GscProperty[]):
   );
   if (candidates.length === 0) return null;
 
-  const domainProperty = candidates.find((property) => propertyDomain(property.siteUrl) !== null);
-  return (domainProperty ?? candidates[0]).siteUrl;
+  const rank = (property: GscProperty): [number, number, number] => [
+    property.permissionLevel === "siteUnverifiedUser" ? 1 : 0,
+    propertyDomain(property.siteUrl) !== null ? 0 : 1,
+    property.siteUrl.length,
+  ];
+  const [best] = [...candidates].sort((a, b) => {
+    const [x, y] = [rank(a), rank(b)];
+    return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+  });
+  return best.siteUrl;
 }
 
 /**

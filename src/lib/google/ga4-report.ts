@@ -54,8 +54,14 @@ function toNumber(value: string | undefined): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-/** A GA4 response, read into something a renderer can walk. */
-export function readReport(report: Ga4Report): ReportTable {
+/**
+ * A GA4 response, read into something a renderer can walk.
+ *
+ * `more` is how this Tool's caller reaches the rows that did not come back, if
+ * it can: it ends the truncation caveat. It was "raise `limit`" for every Tool,
+ * including the ones that take no `limit`.
+ */
+export function readReport(report: Ga4Report, options: { more?: string } = {}): ReportTable {
   const dimensions = (report.dimensionHeaders ?? []).map((header) => header.name ?? "");
   const metrics = (report.metricHeaders ?? []).map((header) => header.name ?? "");
 
@@ -76,8 +82,9 @@ export function readReport(report: Ga4Report): ReportTable {
   if (rowCount > rows.length) {
     caveats.push(
       `This property has ${rowCount} rows for this query and ${rows.length} came back. ` +
-        `Adding up the rows in this report does not give the property's total — use the totals line, ` +
-        `or raise \`limit\` to see the rest.`,
+        `Adding up the rows in this report does not give the property's total` +
+        (totals.length > 0 ? "; the totals line does." : ".") +
+        (options.more ? ` ${options.more}` : ""),
     );
   }
 
@@ -163,7 +170,7 @@ function describeTruncation(reason: unknown): string {
   return `GA4 truncated data in this report (${type})${date}, so part of the window is missing.${message}`;
 }
 
-/** How many rows to print before saying how many were withheld. */
+/** How many rows to print before saying how many were withheld, when the caller names no number. */
 const MAX_ROWS_SHOWN = 50;
 
 /**
@@ -190,7 +197,7 @@ export function reportBasis(table: ReportTable): Basis {
  * The table alone: what it rests on is {@link reportBasis}, which the Tool prints
  * with whatever else its answer was read from.
  */
-export function renderReport(table: ReportTable): string[] {
+export function renderReport(table: ReportTable, options: { shown?: number } = {}): string[] {
   const lines: string[] = [];
 
   if (table.rows.length === 0) {
@@ -210,7 +217,9 @@ export function renderReport(table: ReportTable): string[] {
   lines.push(
     ...capped(
       table.rawRows.map((row) => [...row.dimensions, ...row.metrics].join(" | ")),
-      MAX_ROWS_SHOWN,
+      // A caller who asked for 200 rows gets 200: a fixed cap of fifty hid rows
+      // that were fetched and asked for.
+      options.shown ?? MAX_ROWS_SHOWN,
       { noun: "of the rows returned", indent: "" },
     ),
   );

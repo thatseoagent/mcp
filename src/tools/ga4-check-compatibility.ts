@@ -7,11 +7,11 @@ import type { GoogleReader } from "@/lib/google/reader";
 
 export const schema = {
   ...ga4PropertySchema,
-  metrics: z.array(z.string()).describe("The metric API names you want to report together."),
+  metrics: z.array(z.string()).describe("GA4 metric API names to check together, e.g. ['sessions','keyEvents']."),
   dimensions: z
     .array(z.string())
     .optional()
-    .describe("The dimension API names you want to report together."),
+    .describe("GA4 dimension API names to check together, e.g. ['landingPage','country']."),
 };
 
 export const metadata: ToolMetadata = {
@@ -21,7 +21,7 @@ export const metadata: ToolMetadata = {
     "before running the report. GA4 refuses some combinations outright — a scope " +
     "mismatch between a user-scoped dimension and an event-scoped metric, for " +
     "instance — and this says which field is the problem rather than leaving you with " +
-    "a rejected report. Needs the Google login; without it this Tool says so.",
+    "a rejected report. Needs the Google login.",
   annotations: {
     title: "Check an Analytics combination",
     readOnlyHint: true,

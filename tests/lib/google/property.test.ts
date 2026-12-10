@@ -49,6 +49,17 @@ describe("matching a bare domain against what the account holds", () => {
   it("finds nothing for a domain the account does not hold", () => {
     expect(matchSiteUrl("somebody-else.com", FAKE_GSC_PROPERTIES)).toBeNull();
   });
+
+  it("prefers a property this account can read over an unverified Domain Property", () => {
+    // The Domain Property won outright, so every Tool answered about the one
+    // Google returns nothing for.
+    const held = [
+      { siteUrl: "sc-domain:example.com", permissionLevel: "siteUnverifiedUser" },
+      { siteUrl: "https://www.example.com/blog/", permissionLevel: "siteOwner" },
+      { siteUrl: "https://www.example.com/", permissionLevel: "siteFullUser" },
+    ];
+    expect(matchSiteUrl("example.com", held)).toBe("https://www.example.com/");
+  });
 });
 
 describe("resolving what the Operator named", () => {

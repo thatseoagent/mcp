@@ -18,7 +18,7 @@
  * can show the difference at the moment it matters, which is the moment it
  * replaces it.
  */
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import { pageAudits, type PageAudit } from "./db/schema";
 import { now } from "./db/instants";
 import { database } from "./db/runtime";
@@ -46,7 +46,23 @@ export function normaliseAuditUrl(input: string): string {
   return url.toString();
 }
 
-/** Every audit stored for a Site, most recently updated first. */
+/**
+ * How many audits are stored for a Site, counted in SQL.
+ *
+ * Separate from {@link listPageAudits}, whose `limit` made its length the wrong
+ * number to print as "Pages audited" once a Site passed fifty.
+ */
+export function countPageAudits(siteId: string): number {
+  // Rule 2 in `db/runtime.ts`: past the Tool's refusal, a read answers with its
+  // own empty.
+  const db = database();
+  if (!db) return 0;
+
+  const [row] = db.select({ total: count() }).from(pageAudits).where(eq(pageAudits.siteId, siteId)).all();
+  return row?.total ?? 0;
+}
+
+/** The most recently updated audits stored for a Site, newest first, at most `limit`. */
 export function listPageAudits(siteId: string, limit = 50): PageAudit[] {
   // Rule 2 in `db/runtime.ts`: past the Tool's refusal, a read answers with its
   // own empty.

@@ -12,7 +12,10 @@ export const schema = {
   page: z
     .string()
     .optional()
-    .describe("One page's URL, to see only what it ranks for. Omit for the whole site."),
+    .describe(
+      "One page's URL, exactly as Search Console records it (scheme, host and trailing slash " +
+        "included), to see only what it ranks for. Omit for the whole site.",
+    ),
 };
 
 export const metadata: ToolMetadata = {
@@ -20,8 +23,7 @@ export const metadata: ToolMetadata = {
   description:
     "Which queries each page actually ranks for. This is what a page is understood to " +
     "be about, as opposed to what it was written to be about — the two differing is the " +
-    "most useful thing this report shows. Needs the Google login; without it this Tool " +
-    "says so.",
+    "most useful thing this report shows. Needs the Google login.",
   annotations: {
     title: "Map pages to the queries they rank for",
     readOnlyHint: true,
@@ -38,12 +40,21 @@ const MAX_PAGES = 20;
 const MAX_QUERIES_PER_PAGE = 10;
 
 export async function handler(args: InferSchema<typeof schema>, google: GoogleReader) {
+  const wanted = args.page;
+  // Filtered by Google, not here. Filtering the whole site's rows afterwards
+  // lost the page's long tail on a large property: the row limit fell before it.
   const { rows, header, footer } = await fetchRows(google.searchConsole, args, {
     dimensions: ["page", "query"],
     title: "PAGES AND THE QUERIES THEY RANK FOR",
+    ...(wanted
+      ? {
+          dimensionFilterGroups: [
+            { groupType: "and", filters: [{ dimension: "page", operator: "equals", expression: wanted }] },
+          ],
+        }
+      : {}),
   });
 
-  const wanted = args.page;
   const relevant = wanted ? rows.filter((row) => keyOf(row, 0) === wanted) : rows;
 
   const byPage = new Map<string, SearchAnalyticsRow[]>();

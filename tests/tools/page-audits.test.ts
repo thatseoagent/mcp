@@ -44,7 +44,7 @@ const audit = (url = "https://example.com/pricing") =>
   runPageAudit({ force_refresh: undefined, url });
 
 const read = (args: Partial<{ domain: string; url: string }> = {}) =>
-  getPageAudits({ force_refresh: undefined, domain: "example.com", url: undefined, ...args });
+  getPageAudits({ domain: "example.com", url: undefined, ...args });
 
 describe("normalising an audited URL", () => {
   it("drops the fragment, which never reaches the server", () => {

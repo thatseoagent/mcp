@@ -16,7 +16,7 @@ export const metadata: ToolMetadata = {
     "Which pages people reach by searching with an image or the camera (Google Lens, " +
     "Circle to Search on Android, image uploads), set beside the same pages' ordinary text " +
     "search, and which of them image search sees more than text search does. Needs the " +
-    "Google login; without it this Tool says so.",
+    "Google login.",
   annotations: {
     title: "Read image and camera search performance",
     readOnlyHint: true,

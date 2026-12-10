@@ -11,9 +11,8 @@ import { withheld } from "@/lib/render-list";
 export const schema = {
   ...refreshable,
   url: z
-    .string()
     .url()
-    .describe("The base URL of the website. robots.txt is fetched from its /robots.txt"),
+    .describe("Any full URL on the site, e.g. https://example.com. robots.txt is read from its origin."),
 };
 
 export const metadata: ToolMetadata = {

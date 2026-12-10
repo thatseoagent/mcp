@@ -224,6 +224,7 @@ describe("aiReferred: landing pages", () => {
         { page: "/", sessions: 3 },
       ],
       unattributed: 20,
+      complete: true,
     });
   });
 

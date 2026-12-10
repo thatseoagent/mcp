@@ -101,7 +101,7 @@ describe("the troubleshooting table maps real messages", () => {
     ["is not set", "src/lib/required-config.ts"],
     ["Google did not return a refresh token", "src/lib/google/login-flow.ts"],
     ["No Search Console property found", "src/lib/google/property.ts"],
-    ["No Full Report for", "src/tools/run-site-audit.ts"],
+    ["Not included", "src/tools/run-site-audit.ts"],
     ["not verified", "src/lib/google/property-access.ts"],
     ["returned HTTP 403", "src/lib/upstream-api-error.ts"],
   ];
@@ -135,8 +135,8 @@ describe("the guide's shape", () => {
   it("links the decisions it depends on rather than restating them", () => {
     for (const adr of [
       "adr/0002-google-login-via-local-cli.md",
-      "adr/0003-tools-fail-rather-than-degrade.md",
       "adr/0004-http-transport-on-loopback.md",
+      "adr/0007-the-site-audit-runs-what-it-can.md",
     ]) {
       expect(guide, adr).toContain(adr);
     }

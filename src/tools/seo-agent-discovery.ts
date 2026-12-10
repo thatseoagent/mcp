@@ -10,9 +10,8 @@ import { toolText } from "@/lib/tool-result";
 export const schema = {
   ...refreshable,
   url: z
-    .string()
     .url()
-    .describe("A URL on the site whose agent-discovery artifacts should be audited"),
+    .describe("Any full URL on the site, e.g. https://example.com. The artifacts are looked up on its origin, after redirects."),
 };
 
 export const metadata: ToolMetadata = {

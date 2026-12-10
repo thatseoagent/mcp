@@ -13,7 +13,7 @@ export const metadata: ToolMetadata = {
     "List only the custom dimensions and metrics defined on this Analytics property — " +
     "the fields somebody set up deliberately, as opposed to GA4's built-in ones. " +
     "These are usually where a business's own vocabulary lives. Needs the Google " +
-    "login; without it this Tool says so.",
+    "login.",
   annotations: {
     title: "List Analytics custom definitions",
     readOnlyHint: true,

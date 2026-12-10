@@ -181,7 +181,9 @@ export function readPrefix(
       ...windowParams(window),
     };
     const live = await query({ ...common, filter: ["statuscode:200", "mimetype:text/html"] });
-    const gone = await query({ ...common, filter: ["statuscode:40[40]"] });
+    // A regular expression over the whole field: 404 or 410. `40[40]` read as
+    // 400 or 404, so every 410 Gone was missed and every 400 counted.
+    const gone = await query({ ...common, filter: ["statuscode:(404|410)"] });
     return {
       live,
       gone,

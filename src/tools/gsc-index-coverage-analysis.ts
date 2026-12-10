@@ -16,7 +16,7 @@ export const metadata: ToolMetadata = {
     "Ask Google what it has actually indexed among the site's busiest pages, and why " +
     "anything is not: blocked by robots, excluded by a directive, crawled and not " +
     "indexed, or indexed under a different canonical. Inspects a sample, because Google " +
-    "rations inspections. Needs the Google login; without it this Tool says so.",
+    "rations inspections. Needs the Google login.",
   annotations: {
     title: "Analyse index coverage",
     readOnlyHint: true,

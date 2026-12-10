@@ -224,10 +224,22 @@ describe("gsc_branded_split says whose split it is", () => {
     );
   });
 
-  it("refuses to guess the brand when neither is available", async () => {
-    const text = textOf(await brandedSplit({ ...window, brandTerms: [] }, unclassified()));
+  it("refuses to guess the brand when neither is available, without reading the queries", async () => {
+    const asked: SearchAnalyticsQuery[] = [];
+    const google = fakeGoogleReader({
+      searchConsole: {
+        searchAnalytics: async (query: SearchAnalyticsQuery) => {
+          asked.push(query);
+          return [];
+        },
+      },
+    });
+
+    const text = textOf(await brandedSplit({ ...window, brandTerms: [] }, google));
 
     expect(text).toContain("nothing to split on");
+    // Nothing to match them against, so they are not asked for.
+    expect(asked.map((query) => query.dimensions)).toEqual([["brandedClassification"]]);
   });
 
   it("describes both methods", () => {

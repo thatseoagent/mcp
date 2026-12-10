@@ -7,7 +7,7 @@ import { readSeries, readMonths } from "@/lib/metric-history";
 import { listRefreshes } from "@/lib/site-refresh";
 import { resetPersistence } from "@/lib/db/runtime";
 import { DB_PATH_VARIABLE } from "@/lib/db/database";
-import { InvalidInputError } from "@/lib/invalid-input-error";
+import { MissingConfigError } from "@/lib/required-config";
 import { useTempDatabase } from "@tests/helpers/temp-database";
 import { serve } from "@tests/helpers/serve";
 
@@ -60,11 +60,41 @@ describe("run_site_audit with Property Access", () => {
     const text = textOf(await audit());
 
     expect(listSites().map((site) => site.domain)).toEqual(["example.com"]);
-    expect(text).toContain("=== FULL REPORT ===");
-    expect(text).toContain("Search Console property: sc-domain:example.com");
+    expect(text).toContain("=== SITE AUDIT ===");
+    expect(text).toContain("Included: Search Console — sc-domain:example.com");
     expect(text).toContain("=== SEARCH CONSOLE ===");
-    expect(text).toContain("=== ANALYTICS ===");
     expect(text).toContain("=== PUBLIC SURFACE ===");
+  });
+
+  it("reads Analytics over the same dates as Search Console", async () => {
+    // It was `28daysAgo` to yesterday, three days off the Search Console window.
+    temp = useTempDatabase();
+    servePublicSurface();
+    const ranges: unknown[] = [];
+    const google = fakeGoogleReader({
+      analytics: {
+        runReport: async (query) => {
+          ranges.push(query.dateRanges[0]);
+          return { rows: [], rowCount: 0 };
+        },
+      },
+    });
+
+    const text = textOf(await audit({ ga4PropertyId: "123456789" }, google));
+    const window = /Window: (\S+) to (\S+)/.exec(text)!;
+
+    expect(text).toContain("Report: full");
+    expect(ranges[0]).toEqual({ startDate: window[1], endDate: window[2] });
+  });
+
+  it("does not compare a run with one over a different number of days", async () => {
+    temp = useTempDatabase();
+    servePublicSurface();
+
+    await audit({ days: 7 });
+    const second = textOf(await audit());
+
+    expect(second).not.toContain("Search clicks:");
   });
 
   it("records the run's numbers so the next one can be compared against it", async () => {
@@ -144,8 +174,9 @@ describe("run_site_audit with Property Access", () => {
 
     const text = textOf(await audit());
 
-    expect(text).toContain("Not run: no GA4 property is linked");
-    expect(text).toContain("cannot be");
+    expect(text).toContain("Not included: Analytics — no GA4 property is linked");
+    expect(text).toContain("cannot be guessed");
+    expect(text).toContain("Report: basic");
     expect(text).not.toContain("Sessions: 0");
   });
 
@@ -186,52 +217,62 @@ describe("run_site_audit with Property Access", () => {
   });
 });
 
-describe("run_site_audit refusing rather than degrading", () => {
-  it("refuses without Property Access, and does not return a partial report", async () => {
-    // ADR-0003, and the rule most likely to be broken by a well-meaning change:
-    // this Tool *could* return the public-surface analysis and call it a report.
+describe("run_site_audit with less access", () => {
+  // ADR-0007: missing access is not a failure. The audit runs what it can and
+  // says, section by section, what it left out and why.
+
+  it("runs the public surface alone without the Google login, and says why the rest is missing", async () => {
+    temp = useTempDatabase();
+    servePublicSurface();
+    const google = fakeGoogleReader({
+      searchConsole: {
+        listProperties: async () => {
+          throw new MissingConfigError({
+            variable: "GOOGLE_LOGIN",
+            purpose: "read Search Console and Analytics",
+            howToGet: "Run pnpm mcp-auth.",
+          });
+        },
+      },
+    });
+
+    const text = textOf(await audit({}, google));
+
+    expect(text).toContain("Report: basic");
+    expect(text).toContain("Not included: Search Console — GOOGLE_LOGIN is not set");
+    expect(text).toContain("Not included: Analytics — GOOGLE_LOGIN is not set");
+    expect(text).toContain("Included: Public surface");
+    expect(text).toContain("Security headers:");
+    expect(text).not.toContain("=== SEARCH CONSOLE ===");
+  });
+
+  it("runs the public surface alone without Property Access", async () => {
     temp = useTempDatabase();
     servePublicSurface();
     const google = fakeGoogleReader({ searchConsole: { listProperties: async () => [] } });
 
-    const failure = await audit({}, google).catch((error: unknown) => error);
-
-    expect(failure).toBeInstanceOf(InvalidInputError);
-    const message = (failure as Error).message;
-    expect(message).toContain("No Full Report for example.com");
-    expect(message).toContain("does not fall back to a smaller report");
-    // And it names the Tools that do cover that case.
-    expect(message).toContain("seo_analyze_page");
-    expect(message).toContain("crawl_site");
-    // Nothing that looks like a report came back.
-    expect(message).not.toContain("=== FULL REPORT ===");
-  });
-
-  it("refuses on an unverified property with the sentence for that case", async () => {
-    temp = useTempDatabase();
-
-    const failure = await audit({ domain: "unverified.example.net" }).catch(
-      (error: unknown) => error,
-    );
-
-    expect((failure as Error).message).toContain("not verified");
-    expect((failure as Error).message).toContain("one step rather than a setup");
-  });
-
-  it("records nothing when it refuses", async () => {
-    // A refusal that left a refresh row would put a gap in the history that
-    // looks like a run whose numbers all vanished.
-    temp = useTempDatabase();
-    const google = fakeGoogleReader({ searchConsole: { listProperties: async () => [] } });
-
-    await audit({}, google).catch(() => undefined);
+    const text = textOf(await audit({}, google));
     const site = findSite("example.com")!;
 
-    expect(listRefreshes(site.id)).toHaveLength(0);
+    expect(text).toContain("Not included: Search Console");
+    expect(text).toContain("=== PUBLIC SURFACE ===");
+    // Not run is not recorded: no row, rather than a row saying it could not answer.
     expect(readSeries(site.id, "gsc.clicks")).toHaveLength(0);
+    expect(readSeries(site.id, "security.score")).toHaveLength(1);
+    expect(listRefreshes(site.id)[0].status).toBe("done");
   });
 
-  it("marks a refresh failed rather than leaving it pending forever", async () => {
+  it("names an unverified property with the sentence for that case", async () => {
+    temp = useTempDatabase();
+    serve({ "unverified.example.net/robots.txt": { status: 404, body: "" } });
+
+    const text = textOf(await audit({ domain: "unverified.example.net" }));
+
+    expect(text).toContain("Not included: Search Console");
+    expect(text).toContain("not verified");
+  });
+
+  it("reports a section Google failed on, and keeps the rest of the report", async () => {
     temp = useTempDatabase();
     servePublicSurface();
     const google = fakeGoogleReader({
@@ -242,24 +283,30 @@ describe("run_site_audit refusing rather than degrading", () => {
       },
     });
 
-    await audit({}, google).catch(() => undefined);
+    const text = textOf(await audit({}, google));
     const site = findSite("example.com")!;
 
-    expect(listRefreshes(site.id)[0].status).toBe("failed");
+    expect(text).toContain("Search Console could not be read on this run");
+    expect(text).toContain("=== PUBLIC SURFACE ===");
+    expect(readSeries(site.id, "gsc.clicks")[0].value).toBeNull();
+    expect(listRefreshes(site.id)[0].status).toBe("done");
   });
 
-  it("refuses when there is no database at all", async () => {
+  it("still reports without a database, and says the run was not recorded", async () => {
     process.env[DB_PATH_VARIABLE] = "off";
     resetPersistence();
+    servePublicSurface();
 
-    await expect(audit()).rejects.toThrow(/needs the server's database/);
+    const text = textOf(await audit());
+
+    expect(text).toContain("=== SITE AUDIT ===");
+    expect(text).toContain("Not recorded:");
   });
 });
 
 describe("seo_metric_trend", () => {
   const trend = (args: Partial<{ domain: string; metric: string; months: boolean }> = {}) =>
     metricTrend({
-      force_refresh: undefined,
       domain: "example.com",
       metric: undefined,
       months: undefined,

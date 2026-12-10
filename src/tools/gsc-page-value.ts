@@ -45,8 +45,7 @@ export const metadata: ToolMetadata = {
     "What search traffic is worth, page by page: Search Console clicks, impressions and " +
     "position joined to GA4's Google organic landing sessions, engagement and key events. " +
     "Finds pages that earn clicks and then do little, and pages that produce key events but " +
-    "are barely seen in search. Needs the Google login and a GA4 property; without either " +
-    "this Tool says so.",
+    "are barely seen in search. Needs the Google login and a GA4 property.",
   annotations: {
     title: "Join search clicks to what they are worth",
     readOnlyHint: true,

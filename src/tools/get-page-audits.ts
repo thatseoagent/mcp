@@ -1,19 +1,17 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import { defineCachedTool } from "@/lib/define-tool";
-import { refreshable } from "@/lib/with-cache";
+import { defineTool } from "@/lib/define-tool";
 import { basisSection } from "@/lib/render-basis";
 import { toolText } from "@/lib/tool-result";
 import { persistenceStatus } from "@/lib/db/runtime";
 import { findSite, NoDatabaseError } from "@/lib/sites";
-import { findPageAudit, listPageAudits } from "@/lib/page-audits";
+import { countPageAudits, findPageAudit, listPageAudits } from "@/lib/page-audits";
+import { withheld } from "@/lib/render-list";
 import { InvalidInputError } from "@/lib/invalid-input-error";
 
 export const schema = {
-  ...refreshable,
   domain: z.string().describe("The Site whose page audits to read, e.g. `example.com`."),
   url: z
-    .string()
     .url()
     .optional()
     .describe("One page's stored audit, in full. Omit to list every page audited for this Site."),
@@ -24,7 +22,7 @@ export const metadata: ToolMetadata = {
   description:
     "Read back the page audits stored for a Site: which pages have been audited and " +
     "when, or one page's audit in full. Only shows what run_page_audit has stored. " +
-    "Needs the database; without one this Tool says so.",
+    "Needs the database.",
   annotations: {
     title: "Read stored page audits",
     readOnlyHint: true,
@@ -67,6 +65,7 @@ export async function handler({ domain, url }: InferSchema<typeof schema>) {
       lines.push("one — the list below shows exactly what is stored.");
       const stored = listPageAudits(site.id);
       for (const entry of stored) lines.push(`  ${entry.url}`);
+      lines.push(...withheld(countPageAudits(site.id), stored.length, { noun: "older audits" }));
       return toolText(lines.join("\n"));
     }
 
@@ -95,7 +94,8 @@ export async function handler({ domain, url }: InferSchema<typeof schema>) {
     return toolText(lines.join("\n"));
   }
 
-  lines.push(`Pages audited: ${audits.length}`);
+  const total = countPageAudits(site.id);
+  lines.push(`Pages audited: ${total}`);
   lines.push("");
   lines.push("Most recently audited first:");
   for (const audit of audits) {
@@ -106,6 +106,7 @@ export async function handler({ domain, url }: InferSchema<typeof schema>) {
         `first ${audit.createdAt.toISOString().slice(0, 10)}`,
     );
   }
+  lines.push(...withheld(total, audits.length, { noun: "older audits" }));
 
   lines.push("");
   lines.push("Pass `url` to read any of these in full.");
@@ -113,8 +114,6 @@ export async function handler({ domain, url }: InferSchema<typeof schema>) {
   return toolText(lines.join("\n"));
 }
 
-export default defineCachedTool(
-  FAILURE_CONTEXT,
-  { toolName: "get_page_audits", domainOf: (args) => args.domain ?? null, ttlMs: 60_000 },
-  handler,
-);
+// Not cached. It reads this server's own database, which is already the cheap
+// path, and a cached answer listed an audit run_page_audit had just replaced.
+export default defineTool(FAILURE_CONTEXT, handler);

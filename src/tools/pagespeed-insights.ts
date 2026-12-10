@@ -33,7 +33,7 @@ import { withheld } from "@/lib/render-list";
 
 export const schema = {
   ...refreshable,
-  url: z.string().url().describe("The URL to analyze"),
+  url: z.url().describe("The full URL of the page, e.g. https://example.com/pricing."),
   strategy: z
     .enum(["mobile", "desktop"])
     .optional()
@@ -58,9 +58,7 @@ export const metadata: ToolMetadata = {
     "(one throttled Lighthouse run, a diagnostic) from PageSpeed Insights, with the " +
     "third-party vendors the page loaded. " +
     `Needs ${PAGESPEED_KEY_REQUIREMENT.variable} with the PageSpeed Insights API enabled, and ` +
-    "the Chrome UX Report API enabled on the same project for the field data; without the " +
-    "key this Tool returns an error saying so, and without the second API it says where " +
-    "its field data came from instead.",
+    "the Chrome UX Report API enabled on the same project for the field data.",
   annotations: {
     title: "Run PageSpeed Insights",
     readOnlyHint: true,
@@ -238,16 +236,25 @@ function renderLabData(labData: LabData): string[] {
     lines.push(`  Time to Interactive: ${labData.metrics.interactive}`);
   }
 
-  if (labData.failedAudits.length > 0) {
+  // One list per category, each capped on its own, so a long performance list
+  // cannot push the accessibility failures out of view.
+  for (const [label, key] of [
+    ["Performance", "performance"],
+    ["Accessibility", "accessibility"],
+    ["Best practices", "best-practices"],
+    ["SEO", "seo"],
+  ] as const) {
+    const failed = labData.failedAudits.filter((audit) => (audit.category ?? "performance") === key);
+    if (failed.length === 0) continue;
     lines.push("");
-    lines.push(`Audits that did not pass (${labData.failedAudits.length}):`);
-    for (const audit of labData.failedAudits.slice(0, MAX_AUDITS_SHOWN)) {
+    lines.push(`${label} audits that did not pass (${failed.length}):`);
+    for (const audit of failed.slice(0, MAX_AUDITS_SHOWN)) {
       const score = audit.score !== null ? ` (${(audit.score * 100).toFixed(0)}/100)` : "";
       lines.push(`  - ${audit.title}${score}`);
       if (audit.displayValue) lines.push(`    ${audit.displayValue}`);
     }
-    if (labData.failedAudits.length > MAX_AUDITS_SHOWN) {
-      lines.push(...withheld(labData.failedAudits.length, MAX_AUDITS_SHOWN));
+    if (failed.length > MAX_AUDITS_SHOWN) {
+      lines.push(...withheld(failed.length, MAX_AUDITS_SHOWN));
     }
   }
 

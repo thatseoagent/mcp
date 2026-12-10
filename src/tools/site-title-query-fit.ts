@@ -31,7 +31,7 @@ export const schema = {
     .int()
     .optional()
     .describe(
-      `How many of the site's pages to compare, taken by clicks. Default ${DEFAULT_PAGES}, ` +
+      `How many of the site's pages to compare, taken by impressions. Default ${DEFAULT_PAGES}, ` +
         `at most ${MAX_PAGES}; a larger number is clamped.`,
     ),
 };
@@ -43,8 +43,7 @@ export const metadata: ToolMetadata = {
     "queries it is actually found for. Flags pages whose title carries none of their top " +
     "three queries, and queries seen often and clicked rarely where the title misses them — " +
     "usually a title to rewrite rather than a ranking to chase. Reads English and Spanish " +
-    "pages and says so for any other language. Needs the Google login; without it this Tool " +
-    "says so.",
+    "pages and says so for any other language. Needs the Google login.",
   annotations: {
     title: "Check titles against the queries they rank for",
     readOnlyHint: true,

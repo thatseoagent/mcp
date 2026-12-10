@@ -34,7 +34,7 @@ export const metadata: ToolMetadata = {
     "set against the same pages' whole search numbers. This is Search Console's own " +
     "generative AI data, not an estimate from page signals. No average position and no " +
     "queries: Google does not report either for AI features. Data starts 2026-05-18. " +
-    "Needs the Google login; without it this Tool says so.",
+    "Needs the Google login.",
   annotations: {
     title: "Read Google AI Overviews and AI Mode performance",
     readOnlyHint: true,

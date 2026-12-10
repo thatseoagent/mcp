@@ -17,7 +17,7 @@ import {
 
 export const schema = {
   ...refreshable,
-  url: z.string().url().describe("The URL to analyze for content quality"),
+  url: z.url().describe("The full URL of the page, e.g. https://example.com/pricing."),
 };
 
 export const metadata: ToolMetadata = {

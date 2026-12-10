@@ -1,0 +1,1 @@
+ALTER TABLE `site_metric_history` ADD `window_days` integer;

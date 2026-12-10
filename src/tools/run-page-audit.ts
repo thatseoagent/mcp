@@ -13,7 +13,7 @@ import { notCheckedSection, type NotChecked } from "@/lib/render-basis";
 
 export const schema = {
   ...refreshable,
-  url: z.string().url().describe("The page to audit, e.g. https://example.com/pricing"),
+  url: z.url().describe("The page to audit, e.g. https://example.com/pricing"),
 };
 
 export const metadata: ToolMetadata = {
@@ -22,7 +22,7 @@ export const metadata: ToolMetadata = {
     "Audit one page and keep the result, so a later run can be compared against it. " +
     "Use this before and after changing a page: the second run shows what moved. For " +
     "a one-off look with nothing stored, seo_analyze_page is the same analysis without " +
-    "the database. Needs the database; without one this Tool says so.",
+    "the database. Needs the database.",
   annotations: {
     title: "Audit a page and keep the result",
     readOnlyHint: false,

@@ -1,7 +1,7 @@
 import { type ToolMetadata, type InferSchema } from "xmcp";
 import { defineGoogleTool } from "@/lib/define-tool";
 import { toolText } from "@/lib/tool-result";
-import { fetchRows, gscWindowSchema } from "@/lib/google/gsc-tool-shape";
+import { fetchRows, gscWindowSchema, readAgain } from "@/lib/google/gsc-tool-shape";
 import { keyOf, totalsOf } from "@/lib/google/gsc-analysis";
 import type { GoogleReader } from "@/lib/google/reader";
 import { withheld } from "@/lib/render-list";
@@ -14,7 +14,7 @@ export const metadata: ToolMetadata = {
     "How the site does in Google Discover — the feed, not search. Discover has no " +
     "queries and no ranking: it is Google deciding to show a page to somebody who was " +
     "not looking for it, so the numbers move for reasons no keyword report explains. " +
-    "Needs the Google login; without it this Tool says so.",
+    "Needs the Google login.",
   annotations: {
     title: "Read Google Discover performance",
     readOnlyHint: true,
@@ -30,7 +30,7 @@ const FAILURE_CONTEXT = "read this site's Discover performance";
 const MAX_SHOWN = 25;
 
 export async function handler(args: InferSchema<typeof schema>, google: GoogleReader) {
-  const { rows, header, footer } = await fetchRows(google.searchConsole, args, {
+  const fetched = await fetchRows(google.searchConsole, args, {
     dimensions: ["page"],
     // The one Tool here that is not about `web`. Discover is a separate surface
     // with its own rows, and asking for it is the whole point.
@@ -38,6 +38,7 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
     rowLimit: 1_000,
     title: "GOOGLE DISCOVER",
   });
+  const { rows, header, footer } = fetched;
 
   const lines = [...header];
   lines.push("");
@@ -53,7 +54,10 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
     return toolText(lines.join("\n"));
   }
 
-  const totals = totalsOf(rows);
+  // The property's own total, read as one row, rather than the sum of the pages
+  // read: past `rowLimit` pages the sum fell short and was still labelled a total.
+  const [whole] = await readAgain(google.searchConsole, fetched, { type: "discover", rowLimit: 1 });
+  const totals = whole ? { ...whole, ctr: whole.impressions > 0 ? whole.clicks / whole.impressions : 0 } : totalsOf(rows);
   lines.push(`Clicks: ${Math.round(totals.clicks)}`);
   lines.push(`Impressions: ${Math.round(totals.impressions)}`);
   lines.push(`CTR: ${(totals.ctr * 100).toFixed(2)}%`);

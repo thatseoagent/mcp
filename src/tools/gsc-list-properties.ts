@@ -17,7 +17,7 @@ export const metadata: ToolMetadata = {
     "permission level on each and whether it is a Domain Property or a URL-Prefix " +
     "Property, or a Platform Property (a YouTube, Instagram, TikTok or X profile). " +
     "Start here: every other gsc_* Tool needs one of these identifiers. " +
-    "Needs the Google login; without it this Tool says so.",
+    "Needs the Google login.",
   annotations: {
     title: "List Search Console properties",
     readOnlyHint: true,

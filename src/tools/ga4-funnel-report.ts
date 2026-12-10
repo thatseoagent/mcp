@@ -43,7 +43,10 @@ export const schema = {
   breakdownDimension: z
     .string()
     .optional()
-    .describe("One GA4 dimension to break every step down by, e.g. 'deviceCategory' or 'sessionDefaultChannelGroup'."),
+    .describe(
+      "One GA4 dimension to break every step down by, e.g. 'deviceCategory' or " +
+        "'sessionDefaultChannelGroup'. At most 15 of its values come back, Google's limit.",
+    ),
 };
 
 export const metadata: ToolMetadata = {
@@ -53,7 +56,7 @@ export const metadata: ToolMetadata = {
     "the rest drop off? Runs a GA4 funnel of 2 to 10 steps — each an event, optionally " +
     "on a page path — and returns users, completion rate and abandonments per step, " +
     "optionally broken down by one dimension. Uses Google's v1alpha funnel API. Needs " +
-    "the Google login; without it this Tool says so.",
+    "the Google login.",
   annotations: {
     title: "Run an Analytics funnel",
     readOnlyHint: true,

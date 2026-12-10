@@ -12,10 +12,10 @@ export const schema = { ...ga4WindowSchema };
 export const metadata: ToolMetadata = {
   name: "ga4_key_events",
   description:
-    "What is converting: every key event on this Analytics property with its count, " +
-    "and where those events came from. Key events are what GA4 calls conversions " +
+    "What is converting: every key event on this Analytics property with its count " +
+    "over the window. Key events are what GA4 calls conversions " +
     "since 2024 — an event only appears here if somebody marked it as one. Needs the " +
-    "Google login; without it this Tool says so.",
+    "Google login.",
   annotations: {
     title: "Read Analytics key events",
     readOnlyHint: true,

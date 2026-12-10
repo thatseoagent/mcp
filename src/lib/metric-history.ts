@@ -68,7 +68,16 @@ export interface Reading {
   /** `null` when the section ran and could not answer. Never `0` for that. */
   value: number | null;
   grade?: string | null;
+  /** The days a windowed reading covers; absent for a point-in-time score. */
+  windowDays?: number | null;
 }
+
+/**
+ * The window the monthly rollup keeps for windowed metrics: `run_site_audit`'s
+ * default. A month folding 7-day and 90-day click counts into one low and high
+ * would be describing the arguments, not the site.
+ */
+export const STANDARD_WINDOW_DAYS = 28;
 
 /**
  * Store the readings from one audit run.
@@ -103,6 +112,7 @@ export function recordReadings(
       metric: reading.metric,
       value: reading.value,
       grade: reading.grade ?? null,
+      windowDays: reading.windowDays ?? null,
     }));
 
   if (rows.length === 0) return 0;
@@ -111,7 +121,12 @@ export function recordReadings(
     .values(rows)
     .onConflictDoUpdate({
       target: [siteMetricHistory.refreshId, siteMetricHistory.metric],
-      set: { value: sql`excluded.value`, grade: sql`excluded.grade`, capturedAt },
+      set: {
+        value: sql`excluded.value`,
+        grade: sql`excluded.grade`,
+        windowDays: sql`excluded.window_days`,
+        capturedAt,
+      },
     })
     .run();
 
@@ -157,45 +172,56 @@ export function metricsWithHistory(siteId: string): string[] {
 export interface Movement {
   metric: MetricDefinition;
   /** Newest first. Readings that could not answer are included, as `null`. */
-  points: Array<{ at: Date; value: number | null; grade: string | null }>;
+  points: Array<{ at: Date; value: number | null; grade: string | null; windowDays: number | null }>;
   latest: number | null;
   previous: number | null;
+  /** The window `latest` covers, `null` for a score. */
+  windowDays: number | null;
   /** `null` when there is nothing to compare against, or one side is unanswered. */
   change: number | null;
-  /** `true`, `false`, or `null` when `change` is null. */
+  /** `true`, `false`, or `null` when `change` is null or zero: no movement is neither. */
   improved: boolean | null;
 }
 
 /**
  * How a metric has moved.
  *
- * The comparison is against the previous **answered** reading, not simply the
- * previous row. A run where PageSpeed timed out records `null`, and comparing
- * against that would report a collapse and then a recovery, neither of which
- * happened to the site.
+ * The comparison is against the previous **answered** reading over the **same
+ * window**, not simply the previous row. A run where PageSpeed timed out
+ * records `null`, and comparing against that would report a collapse and then a
+ * recovery, neither of which happened to the site; a 7-day run after a 28-day
+ * one would report the same collapse. Rows from before the window was recorded
+ * hold `null` there, so they are not set against a windowed reading.
  */
 export function movementOf(siteId: string, metric: string, since?: Date): Movement | null {
   const definition = metricDefinition(metric);
   if (!definition) return null;
 
   const rows = readSeries(siteId, metric, since);
-  const points = rows.map((row) => ({ at: row.capturedAt, value: row.value, grade: row.grade }));
+  const points = rows.map((row) => ({
+    at: row.capturedAt,
+    value: row.value,
+    grade: row.grade,
+    windowDays: row.windowDays ?? null,
+  }));
 
   const answered = points.filter((point) => point.value !== null);
-  const latest = answered[0]?.value ?? null;
-  const previous = answered[1]?.value ?? null;
+  const newest = answered[0];
+  const latest = newest?.value ?? null;
+  const windowDays = newest?.windowDays ?? null;
+  const previous = newest
+    ? (answered.slice(1).find((point) => point.windowDays === windowDays)?.value ?? null)
+    : null;
 
   const change = latest !== null && previous !== null ? latest - previous : null;
   const improved =
     change === null || change === 0
-      ? change === 0
-        ? false
-        : null
+      ? null
       : definition.direction === "up-is-better"
         ? change > 0
         : change < 0;
 
-  return { metric: definition, points, latest, previous, change, improved };
+  return { metric: definition, points, latest, previous, windowDays, change, improved };
 }
 
 /** `YYYY-MM` for an instant, in UTC. See `schema.ts` on why a month is text. */
@@ -244,7 +270,14 @@ export function rollUpMonths(siteId: string): number {
     const metrics: MonthlySummary["metrics"] = {};
 
     for (const definition of METRICS) {
-      const forMetric = readings.filter((row) => row.metric === definition.key);
+      // Scores, and windowed readings over the standard window only. Rows from
+      // before the window was recorded hold `null` and are kept: the audit ran
+      // with its default then too, unless someone passed `days`.
+      const forMetric = readings.filter(
+        (row) =>
+          row.metric === definition.key &&
+          (row.windowDays === null || row.windowDays === STANDARD_WINDOW_DAYS),
+      );
       if (forMetric.length === 0) continue;
 
       // Only answered readings feed min, max and last. A `null` folded in as 0

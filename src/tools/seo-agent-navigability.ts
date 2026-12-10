@@ -13,7 +13,7 @@ import { toolText } from "@/lib/tool-result";
 
 export const schema = {
   ...refreshable,
-  url: z.string().url().describe("The URL to audit for the HTTP behaviour an agent depends on"),
+  url: z.url().describe("The full URL of the page, e.g. https://example.com/pricing."),
 };
 
 export const metadata: ToolMetadata = {

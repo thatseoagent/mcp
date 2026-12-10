@@ -13,7 +13,7 @@ export const metadata: ToolMetadata = {
     "How the site's results look in Google — plain blue links, rich results, FAQs, " +
     "videos, and the rest — with the clicks and CTR each appearance earns. This is the " +
     "only report that says whether structured data is doing anything. Needs the Google " +
-    "login; without it this Tool says so.",
+    "login.",
   annotations: {
     title: "Read Search Console search appearances",
     readOnlyHint: true,

@@ -363,6 +363,38 @@ describe("pagespeed_insights with the key configured", () => {
     expect(text).not.toContain("Accessibility:");
   });
 
+  it("lists the failed audits of every category, not performance alone", async () => {
+    vi.stubEnv("PAGESPEED_API_KEY", "test-key");
+    const lighthouse = A_SLOW_SITE.lighthouseResult;
+    route({
+      psi: () => [
+        200,
+        {
+          ...A_SLOW_SITE,
+          lighthouseResult: {
+            categories: { ...lighthouse.categories, accessibility: { score: 0.7, auditRefs: [{ id: "color-contrast" }] } },
+            audits: { ...lighthouse.audits, "color-contrast": { id: "color-contrast", title: "Low contrast text", score: 0 } },
+          },
+        },
+      ],
+    });
+
+    const text = textOf(await run({ url: "https://example.com/" }));
+
+    expect(text).toContain("Performance audits that did not pass (2):");
+    expect(text).toContain("Accessibility audits that did not pass (1):");
+    expect(text).toContain("Low contrast text");
+  });
+
+  it("runs the default categories for an empty list, as for an omitted one", async () => {
+    vi.stubEnv("PAGESPEED_API_KEY", "test-key");
+    const { psiCalls } = route();
+
+    await run({ url: "https://example.com/", categories: [] });
+
+    expect(psiCalls[0]?.searchParams.getAll("category")).toEqual(["PERFORMANCE", "ACCESSIBILITY", "BEST_PRACTICES", "SEO"]);
+  });
+
   it("sends the key and the strategy to the API", async () => {
     vi.stubEnv("PAGESPEED_API_KEY", "test-key");
     const { psiCalls } = route();

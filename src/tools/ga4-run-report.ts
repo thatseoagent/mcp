@@ -11,13 +11,14 @@ export const schema = {
   ...ga4WindowSchema,
   metrics: z
     .array(z.string())
-    .describe("GA4 metric API names, e.g. ['sessions','totalUsers','keyEvents']"),
+    .min(1)
+    .describe("GA4 metric API names, as ga4_metadata lists them, e.g. ['sessions','totalUsers','keyEvents']."),
   dimensions: z
     .array(z.string())
     .optional()
-    .describe("GA4 dimension API names, e.g. ['sessionDefaultChannelGroup','landingPage']"),
-  limit: z.number().int().optional().describe("How many rows to return. Default 50."),
-  offset: z.number().int().optional().describe("Rows to skip, for paging through a long report."),
+    .describe("GA4 dimension API names, as ga4_metadata lists them, e.g. ['sessionDefaultChannelGroup','landingPage']."),
+  limit: z.number().int().min(1).optional().describe("How many rows to return, all of them printed. Default 50."),
+  offset: z.number().int().min(0).optional().describe("Rows to skip, for paging through a long report."),
 };
 
 export const metadata: ToolMetadata = {
@@ -26,7 +27,7 @@ export const metadata: ToolMetadata = {
     "Run any Google Analytics report: pick metrics and dimensions and get the rows " +
     "back. Says when a report was truncated or thresholded, so a partial answer is " +
     "never presented as a complete one. Use ga4_metadata to discover what this " +
-    "property supports. Needs the Google login; without it this Tool says so.",
+    "property supports. Needs the Google login.",
   annotations: {
     title: "Run an Analytics report",
     readOnlyHint: true,
@@ -66,11 +67,13 @@ export async function handler(
     metricAggregations: ["TOTAL"],
   });
 
-  const table = readReport(report);
+  const table = readReport(report, {
+    more: "Raise `limit`, or page through with `offset`, to see the rest.",
+  });
 
   const lines: string[] = [...window.header];
   lines.push("");
-  lines.push(...renderReport(table));
+  lines.push(...renderReport(table, { shown: limit ?? DEFAULT_LIMIT }));
 
   const quota = quotaNotes(report.propertyQuota);
   if (quota.length > 0) lines.push("", ...quota);

@@ -79,6 +79,28 @@ describe("the window a GA4 Tool reports", () => {
     expect(window.header.join("\n")).not.toContain(LAG);
   });
 
+  it("counts the default start back from an end date the caller gave, not from today", () => {
+    // It was `28daysAgo` whatever the end, so an end months back inverted the window.
+    expect(ga4Window({ propertyId: "1", endDate: "2025-06-30" }, { title: "T" }).dateRange).toEqual({
+      startDate: "2025-06-03",
+      endDate: "2025-06-30",
+    });
+    // A relative end keeps the start relative, so GA4 still resolves it in the property's time zone.
+    expect(ga4Window({ propertyId: "1", endDate: "30daysAgo", days: 7 }, { title: "T" }).dateRange).toEqual({
+      startDate: "36daysAgo",
+      endDate: "30daysAgo",
+    });
+  });
+
+  it("refuses a start after its end, where that can be told without the time zone", () => {
+    expect(() => ga4Window({ propertyId: "1", startDate: "2026-02-01", endDate: "2026-01-01" }, { title: "T" })).toThrow(
+      InvalidInputError,
+    );
+    expect(() => ga4Window({ propertyId: "1", startDate: "yesterday", endDate: "7daysAgo" }, { title: "T" })).toThrow(
+      "`startDate` yesterday is after `endDate` 7daysAgo.",
+    );
+  });
+
   it("says the window even where it is not a date range", () => {
     const { header } = ga4Property("1", {
       title: "ANALYTICS REALTIME",

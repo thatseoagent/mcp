@@ -45,7 +45,6 @@ export const schema = {
         `rations per property per day.`,
     ),
   sitemapUrl: z
-    .string()
     .url()
     .optional()
     .describe(
@@ -62,7 +61,7 @@ export const metadata: ToolMetadata = {
     "file was generated; then inspects a sample of the URLs (most impressions first) and " +
     "compares each lastmod with the last time Google crawled it. Google uses lastmod only when " +
     "it is consistently and verifiably accurate. Spends one URL Inspection per sampled URL. " +
-    "Needs the Google login; without it this Tool says so.",
+    "Needs the Google login.",
   annotations: {
     title: "Check sitemap lastmod against Google's crawls",
     readOnlyHint: true,

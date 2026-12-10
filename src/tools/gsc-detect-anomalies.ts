@@ -13,7 +13,7 @@ export const metadata: ToolMetadata = {
     "Find days in the window whose click count does not look like the rest of it — " +
     "spikes and drops worth explaining. Uses a plain standard-deviation test and says " +
     "so, because anything cleverer needs assumptions about seasonality that one window " +
-    "cannot support. Needs the Google login; without it this Tool says so.",
+    "cannot support. Needs the Google login.",
   annotations: {
     title: "Find unusual days in Search Console",
     readOnlyHint: true,
@@ -29,7 +29,9 @@ const FAILURE_CONTEXT = "look for unusual days in this site's search data";
 export async function handler(args: InferSchema<typeof schema>, google: GoogleReader) {
   const { rows, header, footer } = await fetchRows(google.searchConsole, args, {
     dimensions: ["date"],
-    rowLimit: 400,
+    // One row per day, and sixteen months is about 490 days: anything under
+    // that cut the newest days off a long window, which are the ones asked about.
+    rowLimit: 1_000,
     title: "UNUSUAL DAYS",
   });
 

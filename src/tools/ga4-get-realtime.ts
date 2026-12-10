@@ -12,12 +12,12 @@ export const schema = {
   dimensions: z
     .array(z.string())
     .optional()
-    .describe("Realtime dimensions, e.g. ['unifiedScreenName','country']. Default: page."),
+    .describe("Realtime API dimension names, e.g. ['unifiedScreenName','country']. Realtime has far fewer fields than reports. Default ['unifiedScreenName']: the page title on a website (screen name in an app), not its URL."),
   metrics: z
     .array(z.string())
     .optional()
-    .describe("Realtime metrics. Default: ['activeUsers']."),
-  limit: z.number().int().optional().describe("How many rows. Default 20."),
+    .describe("Realtime API metric names, e.g. ['activeUsers','eventCount']. Realtime has no `sessions`. Default ['activeUsers']."),
+  limit: z.number().int().min(1).optional().describe("How many rows, all of them printed. Default 20."),
 };
 
 export const metadata: ToolMetadata = {
@@ -26,8 +26,7 @@ export const metadata: ToolMetadata = {
     "Who is on the site right now, from Analytics' realtime report — active users by " +
     "page or country over the last 30 minutes. Realtime is a different dataset from " +
     "the reporting one and supports far fewer dimensions and metrics; it answers 'is " +
-    "anything happening', not 'what happened'. Needs the Google login; without it " +
-    "this Tool says so.",
+    "anything happening', not 'what happened'. Needs the Google login.",
   annotations: {
     title: "Read Analytics realtime",
     readOnlyHint: true,
@@ -57,11 +56,11 @@ export async function handler(
     limit: limit ?? 20,
   });
 
-  const table = readReport(report);
+  const table = readReport(report, { more: "Raise `limit` to see the rest." });
 
   const lines: string[] = [...header];
   lines.push("");
-  lines.push(...renderReport(table));
+  lines.push(...renderReport(table, { shown: limit ?? 20 }));
 
   lines.push(
     ...basisSection(reportBasis(table), {

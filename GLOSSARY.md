@@ -23,13 +23,15 @@ covers many Sites — an Operator may be an SEO consultant managing several clie
 
 **Basic Analysis**:
 What the Tools that need no credentials report about a Site from its public surface
-alone. Always available. It is a set of Tools, not a degraded Full Report — nothing
-falls back to it.
+alone. Always available. `run_site_audit` gives it as a **basic** report when it
+cannot read the Site's Google data, and names each section it left out and why
+(ADR-0007). No other Tool falls back to it.
 _Avoid_: quick audit, free tier, limited analysis
 
 **Full Report**:
-What the server can report once it has Property Access to a Site, adding Search
-Console and Analytics data on top of the Basic Analysis.
+What `run_site_audit` reports once it has Property Access to a Site and a GA4
+property for it, adding Search Console and Analytics data on top of the Basic
+Analysis.
 _Avoid_: premium report, complete audit, paid analysis
 
 **Property Access**:

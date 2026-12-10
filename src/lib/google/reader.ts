@@ -227,6 +227,11 @@ export interface Ga4Report {
   }>;
   totals?: Array<{ metricValues?: Array<{ value?: string }> }>;
   rowCount?: number;
+  /**
+   * A pivot report's own count, one per pivot: how many distinct values the
+   * dimension has, before the pivot's `limit`. A pivot response has no `rowCount`.
+   */
+  pivotHeaders?: Array<{ rowCount?: number }>;
   metadata?: Record<string, unknown>;
   propertyQuota?: Ga4PropertyQuota;
   kind?: string;

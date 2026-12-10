@@ -322,7 +322,8 @@ function generateWebSiteSchema(data: WebSiteData): Record<string, unknown> {
           "@type": "SearchAction",
           target: {
             "@type": "EntryPoint",
-            urlTemplate: `${data.searchUrl}?q={search_term_string}`,
+            // `&` when the search page already carries a query, e.g. `?post_type=product`.
+            urlTemplate: `${data.searchUrl}${data.searchUrl.includes("?") ? "&" : "?"}q={search_term_string}`,
           },
           "query-input": "required name=search_term_string",
         }
@@ -434,6 +435,7 @@ function generateRecipeSchema(data: RecipeData): Record<string, unknown> {
     author: {
       "@type": "Person",
       name: data.author?.name || "[AUTHOR_NAME]",
+      url: data.author?.url,
     },
     datePublished: data.datePublished || "[YYYY-MM-DD]",
     description: data.description || "[RECIPE_DESCRIPTION]",

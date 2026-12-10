@@ -47,8 +47,7 @@ export const metadata: ToolMetadata = {
     "LCP, INP and CLS are above Google's \"good\" ceilings. Pages CrUX has no record for " +
     "fall back to their origin's figures and say so; pages with no data at all are listed " +
     "as not measured, not as fast. Needs the Google login and " +
-    `${CRUX_KEY_REQUIREMENT.variable} with the Chrome UX Report API enabled; without either ` +
-    "this Tool returns an error saying so.",
+    `${CRUX_KEY_REQUIREMENT.variable} with the Chrome UX Report API enabled.`,
   annotations: {
     title: "Rank Core Web Vitals by traffic",
     readOnlyHint: true,

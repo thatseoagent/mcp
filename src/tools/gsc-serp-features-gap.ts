@@ -13,7 +13,7 @@ export const metadata: ToolMetadata = {
     "Compare what the site earns from plain results against what it earns from enhanced " +
     "ones — rich results, videos, FAQs — and say which enhancements it is not appearing " +
     "in at all. Answers 'what is on the results page that we are not part of'. Needs " +
-    "the Google login; without it this Tool says so.",
+    "the Google login.",
   annotations: {
     title: "Compare enhanced against plain results",
     readOnlyHint: true,

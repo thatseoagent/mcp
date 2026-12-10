@@ -13,7 +13,7 @@ import { toolText } from "@/lib/tool-result";
 
 export const schema = {
   ...refreshable,
-  url: z.string().url().describe("A URL on the site whose API surface should be audited"),
+  url: z.url().describe("Any full URL on the site, e.g. https://example.com. The API description is looked up on its origin, after redirects."),
 };
 
 export const metadata: ToolMetadata = {

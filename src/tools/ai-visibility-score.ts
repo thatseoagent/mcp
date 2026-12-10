@@ -46,9 +46,8 @@ import { hostKey } from "@/lib/url-match";
 export const schema = {
   ...refreshable,
   url: z
-    .string()
     .url()
-    .describe("URL to analyze for AI visibility signals (The Stack: L1, L2, L3, L4)"),
+    .describe("The full URL to score, usually the brand's homepage, e.g. https://example.com."),
 };
 
 export const metadata: ToolMetadata = {

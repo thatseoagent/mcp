@@ -18,7 +18,6 @@ import { basisSection, notCheckedSection } from "@/lib/render-basis";
 export const schema = {
   ...gscWindowSchema,
   url: z
-    .string()
     .url()
     .optional()
     .describe(
@@ -34,7 +33,7 @@ export const metadata: ToolMetadata = {
     "hreflang alternates aim at countries where it is barely seen. Crosses Search Console " +
     "impressions by country with the hreflang alternates the homepage (and optionally one " +
     "more page) declares, through our own approximate country-to-language table. Needs the " +
-    "Google login; without it this Tool says so.",
+    "Google login.",
   annotations: {
     title: "Find countries without a local version",
     readOnlyHint: true,

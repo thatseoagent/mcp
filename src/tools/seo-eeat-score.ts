@@ -1,13 +1,7 @@
 import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
-import {
-  scoreEeat,
-  type EeatCategoryScore,
-  type EeatIndicator,
-} from "@/lib/analyzers/eeat-analyzer";
-import { readPage } from "@/lib/analyzers/parsed-page";
-import { fetchHtml, validateUrl } from "@/lib/http-client";
-import { resolveTrustPages, showsTrustPage } from "@/lib/site-trust-pages";
+import { type EeatCategoryScore, type EeatIndicator } from "@/lib/analyzers/eeat-analyzer";
+import { readEeat } from "@/lib/eeat-reading";
 import { renderVerdict } from "@/lib/render-check";
 import { renderCoverage } from "@/lib/render-scored-checks";
 import { defineCachedTool } from "@/lib/define-tool";
@@ -16,7 +10,7 @@ import { toolText } from "@/lib/tool-result";
 
 export const schema = {
   ...refreshable,
-  url: z.string().url().describe("The URL to analyze for E-E-A-T signals"),
+  url: z.url().describe("The full URL of the page, e.g. https://example.com/pricing."),
 };
 
 export const metadata: ToolMetadata = {
@@ -71,25 +65,7 @@ function renderCategory(lines: string[], heading: string, category: EeatCategory
 }
 
 export default defineCachedTool(FAILURE_CONTEXT, { toolName: "seo_eeat_score", domainOf: domainFromUrl }, async ({ url }: InferSchema<typeof schema>) => {
-  // The I/O lives here, which is what a Tool is for. It used to sit inside the
-  // analyzer, so an Analyzer — pure, stateless and network-free by GLOSSARY.md —
-  // fetched twice: the page, and then the site home for the trust-page questions.
-  validateUrl(url);
-  const html = await fetchHtml(url);
-
-  // One read of the document, shared by the trust-page check here and every
-  // scorer inside `scoreEeat`.
-  const page = readPage(url, html);
-
-  // A link on this page settles it; only its absence sends us to the home. See
-  // `site-trust-pages.ts` for why the evidence is asymmetric.
-  const trustPages = await resolveTrustPages(url, {
-    privacy: showsTrustPage(page, "privacy"),
-    about: showsTrustPage(page, "about"),
-    contact: showsTrustPage(page, "contact"),
-  });
-
-  const data = scoreEeat({ page, trustPages });
+  const data = await readEeat(url);
   const lines: string[] = [];
 
   lines.push("Note: This score uses on-page signals as proxies for E-E-A-T. Google's actual");

@@ -111,9 +111,11 @@ is reported as not run, never as a failure.
 
 ## The entry point
 
-- `run_site_audit` — names a domain and produces the **Full Report**: its public
-  surface, Search Console and Analytics together, with every number recorded so
-  the next run can be compared against it. Registers the Site if it is new.
+- `run_site_audit` — names a domain and audits it with whatever access the server
+  has: the public surface always, and Search Console and Analytics when the Google
+  login can read them, which makes it the **Full Report**. Every number is
+  recorded, when the database is available, so the next run can be compared
+  against it. Registers the Site if it is new.
 - `seo_metric_trend` — reads that history back, per run or month by month.
 - `sync_gsc_properties` — registers domains as Sites and asks Google which of
   them a Full Report is possible for.
@@ -123,12 +125,10 @@ is reported as not run, never as a failure.
   could not be read — are listed as not checked and never compared as a change.
 - `get_page_audits` — reads those back, per Site or per page.
 
-`run_site_audit` **refuses rather than degrading**. Without the Google login, or
-without access to that Site's Search Console property, it says what to fix
-instead of returning the public-surface half dressed as a complete report — see
-[ADR-0003](./docs/adr/0003-tools-fail-rather-than-degrade.md). The
-credential-free Tools cover that case, and calling one of them is an explicit
-choice rather than a report that quietly left half its subject out.
+`run_site_audit` **runs what it can and says what it left out**. Without the
+Google login, or without access to that Site's Search Console property, it still
+reports on the public surface, and opens by naming each section it did not
+include and why — see [ADR-0007](./docs/adr/0007-the-site-audit-runs-what-it-can.md).
 
 ## Needs the Google login
 

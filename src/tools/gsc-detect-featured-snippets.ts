@@ -14,7 +14,7 @@ export const metadata: ToolMetadata = {
     "Find queries where the site may hold the featured snippet, and queries sitting " +
     "just below one where it might be taken. Search Console does not report snippets " +
     "directly, so this is inference from position and CTR and says so throughout. " +
-    "Needs the Google login; without it this Tool says so.",
+    "Needs the Google login.",
   annotations: {
     title: "Look for featured snippets",
     readOnlyHint: true,
@@ -44,6 +44,11 @@ const MAX_SHOWN = 20;
  */
 const HOLDING_POSITION = 1.5;
 const HOLDING_CTR = 0.35;
+/**
+ * Enough impressions for the CTR to mean something. Without a floor, one search
+ * and one click — a 100% CTR at position 1 — was listed as a held snippet.
+ */
+const HOLDING_MIN_IMPRESSIONS = 20;
 
 /** Just below the snippet, seen a lot, and clicked far less than rank 2 should be. */
 const CONTENDER_MIN_POSITION = 1.5;
@@ -58,7 +63,12 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
   });
 
   const holding = rows
-    .filter((row) => positionOf(row) <= HOLDING_POSITION && row.ctr >= HOLDING_CTR)
+    .filter(
+      (row) =>
+        positionOf(row) <= HOLDING_POSITION &&
+        row.ctr >= HOLDING_CTR &&
+        row.impressions >= HOLDING_MIN_IMPRESSIONS,
+    )
     .sort((a, b) => b.clicks - a.clicks);
 
   const contenders = rows
@@ -85,7 +95,8 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
     lines.push("No query in this window shows the pattern.");
   } else {
     lines.push(
-      `Position at or under ${HOLDING_POSITION} with CTR at or over ${(HOLDING_CTR * 100).toFixed(0)}%.`,
+      `Position at or under ${HOLDING_POSITION} with CTR at or over ${(HOLDING_CTR * 100).toFixed(0)}%, ` +
+        `on at least ${HOLDING_MIN_IMPRESSIONS} impressions.`,
     );
     for (const row of holding.slice(0, 20)) {
       lines.push(

@@ -59,6 +59,50 @@ describe("seo_hreflang_validator", () => {
     expect(text).toContain("(fr): https://example.com/fr");
   });
 
+  it("says a sitemap it could not use was not checked, rather than reading it as empty", async () => {
+    // A 404, an index and a sitemap missing the page all used to come back as
+    // "no sitemap hreflang".
+    serve({
+      "example.com/robots.txt": { status: 404, body: "" },
+      "https://example.com/en": withLinks(alternate("en", "https://example.com/en")),
+      "https://example.com/index.xml": {
+        headers: { "content-type": "application/xml" },
+        body: `<sitemapindex><sitemap><loc>https://example.com/a.xml</loc></sitemap></sitemapindex>`,
+      },
+      "https://example.com/missing.xml": { status: 404, body: "" },
+    });
+
+    const index = textOf(
+      await run({ url: "https://example.com/en", sitemapUrl: "https://example.com/index.xml", checkAccessibility: false, checkBidirectional: false }),
+    );
+    const missing = textOf(
+      await run({ url: "https://example.com/en", sitemapUrl: "https://example.com/missing.xml", checkAccessibility: false, checkBidirectional: false }),
+    );
+
+    expect(index).toContain("was not checked: it is a sitemap index");
+    expect(missing).toContain("was not checked: it could not be read");
+  });
+
+  it("finds the page in the sitemap whatever the host's case", async () => {
+    serve({
+      "example.com/robots.txt": { status: 404, body: "" },
+      "https://example.com/en": withLinks(alternate("en", "https://example.com/en")),
+      "https://example.com/sitemap.xml": {
+        headers: { "content-type": "application/xml" },
+        body:
+          `<urlset xmlns:xhtml="http://www.w3.org/1999/xhtml"><url><loc>https://Example.com/en</loc>` +
+          `<xhtml:link rel="alternate" hreflang="en" href="https://example.com/en"/></url></urlset>`,
+      },
+    });
+
+    const text = textOf(
+      await run({ url: "https://example.com/en", sitemapUrl: "https://example.com/sitemap.xml", checkAccessibility: false, checkBidirectional: false }),
+    );
+
+    expect(text).not.toContain("was not checked");
+    expect(text).toContain("From sitemap");
+  });
+
   it("reports a missing self-reference", async () => {
     serve({
       "example.com/robots.txt": { status: 404, body: "" },

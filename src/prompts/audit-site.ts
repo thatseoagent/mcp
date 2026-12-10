@@ -20,18 +20,18 @@ export const metadata: PromptMetadata = {
  * the request, which produces a report assembled from whatever happened to
  * sound relevant. This says which question to ask first and what its answer
  * changes about the next one — starting with `run_site_audit`, because its
- * refusal is the fastest way to find out which half of the surface is available.
+ * coverage list is the fastest way to find out which half of the surface is available.
  */
 export default function auditSite({ domain }: InferSchema<typeof schema>) {
   return `Audit ${domain} and tell me what to fix first.
 
 Work in this order, and stop to tell me what you found rather than running everything:
 
-1. **run_site_audit** on ${domain}. If it refuses, read its message out — it says whether
-   Google is not connected or this site's property is not readable, and those need
-   different things from me. Then carry on with step 3 and skip step 2.
+1. **run_site_audit** on ${domain}. It opens with what it covered. If Search Console or
+   Analytics is "Not included", tell me the reason it gives — Google not connected and
+   this site's property not readable need different things from me — and skip step 2.
 
-2. If it worked, follow the numbers it flags:
+2. If Search Console was included, follow the numbers it flags:
    - **gsc_detect_quick_wins** for pages a better title would help.
    - **gsc_detect_trends** and **gsc_detect_anomalies** for anything that moved.
    - **gsc_index_coverage_analysis** if you suspect pages are not being indexed.

@@ -13,7 +13,7 @@ export const metadata: ToolMetadata = {
     "Compare how the site performs on mobile, desktop and tablet: where the " +
     "impressions are, and whether each device converts them at the same rate. A " +
     "device carrying most of the impressions and clicking at half the rate is the " +
-    "finding to look for. Needs the Google login; without it this Tool says so.",
+    "finding to look for. Needs the Google login.",
   annotations: {
     title: "Compare performance by device",
     readOnlyHint: true,
@@ -61,8 +61,11 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
     );
   }
 
+  // A device with no clicks at all is the clearest case, not one to skip; only a
+  // site with no clicks anywhere has no average to fall below.
+  const siteClicked = shares.some((share) => share.totals.clicks > 0);
   const weak = shares.filter(
-    (share) => share.ctrRatio > 0 && share.ctrRatio < NOTABLE_RATIO && share.impressionShare > 0.1,
+    (share) => siteClicked && share.ctrRatio < NOTABLE_RATIO && share.impressionShare > 0.1,
   );
 
   lines.push("");

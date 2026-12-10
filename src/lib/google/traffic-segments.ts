@@ -135,7 +135,16 @@ export interface AiReferred {
    */
   siteSessions: number | null;
   /** When read `byLanding`: the pages, busiest first, and the sessions GA4 could not place. */
-  landings: { pages: AiLanding[]; unattributed: number } | null;
+  landings: {
+    pages: AiLanding[];
+    unattributed: number;
+    /**
+     * Whether every source-by-page row came back. The AI rows are picked out of
+     * all of them here, so on a cut-short read a page missing from `pages` may
+     * still have had an AI-referred session.
+     */
+    complete: boolean;
+  } | null;
   /** When read with `compareWith`: the same slice over that window. */
   previous: { sessions: number; bySource: ReadonlyMap<string, number> } | null;
   /** What GA4 said these reports are not — sampled, thresholded, truncated. */
@@ -240,6 +249,7 @@ export async function aiReferred(
         .map(([page, pageSessions]) => ({ page, sessions: pageSessions }))
         .sort((a, b) => b.sessions - a.sessions),
       unattributed,
+      complete: (landingReport.rowCount ?? table.rows.length) <= table.rows.length,
     };
   }
 

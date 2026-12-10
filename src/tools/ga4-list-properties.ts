@@ -13,7 +13,7 @@ export const metadata: ToolMetadata = {
   description:
     "List the Google Analytics properties this account can read, with the account " +
     "each belongs to. Start here: every other ga4_* Tool needs a property id. " +
-    "Needs the Google login; without it this Tool says so.",
+    "Needs the Google login.",
   annotations: {
     title: "List Analytics properties",
     readOnlyHint: true,

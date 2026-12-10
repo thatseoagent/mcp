@@ -33,7 +33,6 @@ const MAX_LIVE_CHECKS = 50;
 export const schema = {
   ...refreshable,
   url: z
-    .string()
     .url()
     .describe(
       "The page to look up. With scope prefix, the path to read under (https://example.com/blog/); " +

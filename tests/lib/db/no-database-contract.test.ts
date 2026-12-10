@@ -60,7 +60,6 @@ describe("rule 1 — the refusal belongs to the Tool", () => {
     const tools = [
       "get-page-audits",
       "run-page-audit",
-      "run-site-audit",
       "seo-metric-trend",
       "sync-gsc-properties",
     ];
@@ -74,6 +73,18 @@ describe("rule 1 — the refusal belongs to the Tool", () => {
       expect(source, tool).toContain("persistenceStatus");
       expect(source, tool).toContain("NoDatabaseError");
     }
+  });
+
+  it("is checked by run_site_audit too, which reports without one instead of refusing", async () => {
+    // ADR-0007: the audit is still an answer without a database, only not a
+    // recorded one. It asks `persistenceStatus` first and never reaches a
+    // repository without it.
+    const { readFileSync } = await import("node:fs");
+    const path = await import("node:path");
+    const source = readFileSync(path.join(process.cwd(), "src/tools/run-site-audit.ts"), "utf8");
+
+    expect(source).toContain("persistenceStatus");
+    expect(source).toContain("status.available ? registerSite(domain) : null");
   });
 });
 

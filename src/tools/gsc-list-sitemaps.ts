@@ -1,20 +1,15 @@
-import { z } from "zod";
 import { type ToolMetadata, type InferSchema } from "xmcp";
 import { defineGoogleTool } from "@/lib/define-tool";
 import { refreshable } from "@/lib/with-cache";
 import { toolText } from "@/lib/tool-result";
 import { requireWebsiteProperty, withPropertyFallback } from "@/lib/google/property";
+import { gscSiteUrlSchema } from "@/lib/google/gsc-tool-shape";
 import { renderSitemap } from "@/lib/google/sitemap-report";
 import type { GoogleReader } from "@/lib/google/reader";
 
 export const schema = {
   ...refreshable,
-  siteUrl: z
-    .string()
-    .describe(
-      "The Search Console property, or just the domain. A bare domain is matched " +
-        "against the properties this account can read.",
-    ),
+  ...gscSiteUrlSchema,
 };
 
 export const metadata: ToolMetadata = {
@@ -24,7 +19,7 @@ export const metadata: ToolMetadata = {
     "last submitted and last downloaded, how many URLs it declares, and its warning " +
     "and error counts. Not how many are indexed: Google retired that count from the " +
     "API, and gsc_index_coverage_analysis asks page by page. Read-only: this never " +
-    "submits a sitemap. Needs the Google login; without it this Tool says so.",
+    "submits a sitemap. Needs the Google login.",
   annotations: {
     title: "List Search Console sitemaps",
     readOnlyHint: true,

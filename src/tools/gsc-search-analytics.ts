@@ -7,6 +7,7 @@ import { withPropertyFallback } from "@/lib/google/property";
 import { resolveWindow } from "@/lib/google/gsc-dates";
 import { beforeGenerativeAiData, checkGenerativeAiRead } from "@/lib/google/generative-ai-scope";
 import { positionText } from "@/lib/google/gsc-analysis";
+import { gscDatesSchema, gscSiteUrlSchema } from "@/lib/google/gsc-tool-shape";
 import type {
   GoogleReader,
   SearchAnalyticsQuery,
@@ -16,29 +17,16 @@ import type {
 
 export const schema = {
   ...refreshable,
-  siteUrl: z
-    .string()
-    .describe(
-      "The Search Console property, or just the domain. `example.com`, " +
-        "`sc-domain:example.com` and `https://example.com/` are all accepted; a bare " +
-        "domain is matched against the properties this account can read.",
-    ),
+  ...gscSiteUrlSchema,
   dimensions: z
     .array(z.enum(["query", "page", "country", "device", "date", "searchAppearance"]))
     .optional()
     .describe(
-      "How to break the numbers down. Omit for site totals. Combining two, such as " +
-        "['page','query'], answers which queries land on which page. There is no `hour` " +
-        "here on purpose: an hourly read needs Google's hourly data state, a window of at " +
-        "most ten days and a same-hour baseline to be read safely, and " +
-        "gsc_hourly_performance does all three.",
+      "How to break the numbers down; one row per combination. Omit for site totals. " +
+        "['page','query'] answers which queries land on which page. For hours, use " +
+        "gsc_hourly_performance.",
     ),
-  startDate: z.string().optional().describe("YYYY-MM-DD. Defaults to `days` before the end date."),
-  endDate: z
-    .string()
-    .optional()
-    .describe("YYYY-MM-DD. Defaults to 3 days ago, because Search Console data lags."),
-  days: z.number().int().optional().describe("Window length when no dates are given. Default 28."),
+  ...gscDatesSchema,
   type: z
     .enum(["web", "webMultimodal", "image", "video", "news", "discover", "googleNews"])
     .optional()
@@ -67,7 +55,7 @@ export const schema = {
     .array(z.enum(["DESKTOP", "MOBILE", "TABLET"]))
     .optional()
     .describe("Only these devices. Several are read in one request (Google's `filterLists`)."),
-  rowLimit: z.number().int().optional().describe("How many rows to return. Default 25, max 25000."),
+  rowLimit: z.number().int().optional().describe("How many rows to return, 1 to 25000. Default 25."),
   freshData: z
     .boolean()
     .optional()
@@ -86,8 +74,7 @@ export const metadata: ToolMetadata = {
     "down by query, page, country, device, date or search appearance. This is the " +
     "raw performance read the analysis Tools are built on; `freshData` adds the days " +
     "Google is still collecting, `scope: generativeAi` narrows it to AI Overviews and AI " +
-    "Mode, and `countries` / `devices` filter it. Needs the Google login; " +
-    "without it this Tool says so.",
+    "Mode, and `countries` / `devices` filter it. Needs the Google login.",
   annotations: {
     title: "Read Search Console performance",
     readOnlyHint: true,
@@ -272,7 +259,10 @@ export async function handler(
     // Google returns exactly the limit when there is more, so a full page is
     // indistinguishable from a complete answer unless it is said out loud.
     lines.push(
-      "A full page came back, so there are probably more rows. Raise `rowLimit` to see them.",
+      limit < MAX_ROW_LIMIT
+        ? "A full page came back, so there are probably more rows. Raise `rowLimit` to see them."
+        : `A full page came back at Google's ceiling of ${MAX_ROW_LIMIT} rows, so there are more. ` +
+            "Narrow the window or add a filter to see a part of them whole.",
     );
   }
 

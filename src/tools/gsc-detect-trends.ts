@@ -18,7 +18,7 @@ export const metadata: ToolMetadata = {
     "Compare this window against the one immediately before it and report which " +
     "queries moved most, up and down. The comparison window is exactly the same " +
     "length, so the change is real rather than an artefact of one window being " +
-    "longer. Needs the Google login; without it this Tool says so.",
+    "longer. Needs the Google login.",
   annotations: {
     title: "Compare two windows in Search Console",
     readOnlyHint: true,

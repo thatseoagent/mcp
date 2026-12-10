@@ -218,6 +218,73 @@ describe("ga4_pivot_report", () => {
     expect(JSON.stringify(asked)).toContain('"metricName":"sessions"');
     expect(JSON.stringify(asked)).toContain('"desc":true');
   });
+
+  it("prints every cell asked for, and says when a dimension had more values", async () => {
+    // Fifty rows cut a 25-by-10 pivot to its first five pages, and a pivot has
+    // no `rowCount`, so nothing said the side was cut short either.
+    const cells: Array<[string[], number[]]> = [];
+    for (let page = 0; page < 25; page++) {
+      for (let channel = 0; channel < 4; channel++) cells.push([[`/p${page}`, `c${channel}`], [1]]);
+    }
+    const google = fakeGoogleReader({
+      analytics: {
+        runPivotReport: async () => ({
+          ...report(["landingPage", "sessionDefaultChannelGroup"], ["sessions"], cells),
+          rowCount: undefined,
+          pivotHeaders: [{ rowCount: 300 }, { rowCount: 4 }],
+        }),
+      },
+    });
+
+    const text = textOf(
+      await pivotReport(
+        {
+          ...base,
+          propertyId: "1",
+          metrics: ["sessions"],
+          rowDimension: "landingPage",
+          columnDimension: "sessionDefaultChannelGroup",
+          startDate: undefined,
+          endDate: undefined,
+          rowLimit: undefined,
+          columnLimit: undefined,
+        },
+        google,
+      ),
+    );
+
+    expect(text).toContain("/p24 | c3");
+    expect(text).toContain("landingPage has 300 values in this window and 25 are shown");
+    expect(text).not.toContain("sessionDefaultChannelGroup has");
+  });
+});
+
+describe("ga4_run_report rows", () => {
+  it("prints as many rows as `limit` asked for, not a fixed fifty", async () => {
+    const rows: Array<[string[], number[]]> = Array.from({ length: 120 }, (_, i) => [[`/p${i}`], [i]]);
+    const google = fakeGoogleReader({
+      analytics: { runReport: async () => report(["landingPage"], ["sessions"], rows, { rowCount: 500 }) },
+    });
+
+    const text = textOf(
+      await runReport(
+        {
+          ...base,
+          propertyId: "1",
+          metrics: ["sessions"],
+          dimensions: ["landingPage"],
+          startDate: undefined,
+          endDate: undefined,
+          limit: 120,
+          offset: undefined,
+        },
+        google,
+      ),
+    );
+
+    expect(text).toContain("/p119 | 119");
+    expect(text).toContain("Raise `limit`, or page through with `offset`");
+  });
 });
 
 describe("ga4_get_realtime", () => {

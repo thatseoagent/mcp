@@ -3,7 +3,7 @@ import { type ToolMetadata, type InferSchema } from "xmcp";
 import { defineGoogleTool } from "@/lib/define-tool";
 import { refreshable } from "@/lib/with-cache";
 import { toolText } from "@/lib/tool-result";
-import { DEFAULT_ROW_LIMIT, fetchRows, readAgain } from "@/lib/google/gsc-tool-shape";
+import { DEFAULT_ROW_LIMIT, fetchRows, gscSiteUrlSchema, readAgain } from "@/lib/google/gsc-tool-shape";
 import { calendarMonths } from "@/lib/google/gsc-dates";
 import {
   DECAY_SPAN,
@@ -22,12 +22,7 @@ const DEFAULT_MONTHS = 12;
 
 export const schema = {
   ...refreshable,
-  siteUrl: z
-    .string()
-    .describe(
-      "The Search Console property, or just the domain. `example.com`, " +
-        "`sc-domain:example.com` and `https://example.com/` are all accepted.",
-    ),
+  ...gscSiteUrlSchema,
   months: z
     .number()
     .int()
@@ -36,7 +31,8 @@ export const schema = {
     .optional()
     .describe(
       `How many complete calendar months to read. Default ${DEFAULT_MONTHS}, at most ` +
-        `${MAX_MONTHS} (Google's retention). 13 or more lets the recent months be compared ` +
+        `${MAX_MONTHS}; Google has usually deleted the start of the sixteenth, which is then ` +
+        `left out, so expect 15. 13 or more lets the recent months be compared ` +
         `with the same months a year earlier, which is how seasonality is told apart from decay.`,
     ),
   minPeakClicks: z
@@ -64,7 +60,7 @@ export const metadata: ToolMetadata = {
     "Which pages have been losing search clicks over the long run: each page's last three " +
     "months against its best three, month by month across up to sixteen months, with a " +
     "year-over-year check to tell a falling page from a seasonal one. The read for deciding " +
-    "what to refresh. Needs the Google login; without it this Tool says so.",
+    "what to refresh. Needs the Google login.",
   annotations: {
     title: "Find pages losing clicks over months",
     readOnlyHint: true,

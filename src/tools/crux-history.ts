@@ -23,18 +23,20 @@ import { toolText } from "@/lib/tool-result";
 
 export const schema = {
   ...refreshable,
-  url: z.string().url().describe("A page URL, or any URL on the site when scope is origin"),
+  url: z
+    .url()
+    .describe("A full page URL, e.g. https://example.com/pricing. With `scope: origin`, any URL on the site."),
   scope: z
     .enum(["page", "origin"])
     .optional()
     .describe(
-      "page: this URL alone. origin: every page on its origin combined, which CrUX has " +
-        "data for far more often. Default: page",
+      "`page`: this URL alone. `origin`: every page on its origin combined, which CrUX has " +
+        "data for far more often; use it when `page` has no data. Default `page`.",
     ),
   device: z
     .enum(["phone", "desktop", "tablet"])
     .optional()
-    .describe("One device class. Default: all devices combined"),
+    .describe("One device class. Default: all devices combined."),
 };
 
 export const metadata: ToolMetadata = {
@@ -48,8 +50,7 @@ export const metadata: ToolMetadata = {
     "Also reports, unrated, the diagnostics that explain a change: the four parts of an " +
     "image LCP, whether the LCP element is text or an image, how visits navigated " +
     "(including the back/forward cache share) and round trip time. " +
-    `Needs ${CRUX_KEY_REQUIREMENT.variable} with the Chrome UX Report API enabled; without ` +
-    "it this Tool returns an error saying so.",
+    `Needs ${CRUX_KEY_REQUIREMENT.variable} with the Chrome UX Report API enabled.`,
   annotations: {
     title: "Read Core Web Vitals history",
     readOnlyHint: true,

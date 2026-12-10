@@ -15,7 +15,7 @@ export const metadata: ToolMetadata = {
     "When Google last crawled the site's busiest pages. Use this after publishing a " +
     "change: a page Google has not revisited cannot be showing your new title, and no " +
     "amount of waiting for a ranking change means anything until it has. Needs the " +
-    "Google login; without it this Tool says so.",
+    "Google login.",
   annotations: {
     title: "Check when Google last crawled",
     readOnlyHint: true,

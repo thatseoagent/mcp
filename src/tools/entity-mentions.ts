@@ -17,9 +17,8 @@ import { lookupReddit } from "@/lib/reddit-check";
 export const schema = {
   ...refreshable,
   url: z
-    .string()
     .url()
-    .describe("Homepage URL of the brand to check for off-site entity mentions"),
+    .describe("The brand's homepage as a full URL, e.g. https://example.com. Its LinkedIn, YouTube and GitHub profiles are found among this page's links."),
 };
 
 export const metadata: ToolMetadata = {

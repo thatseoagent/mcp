@@ -58,7 +58,7 @@ export function clampPages(requested: number): number {
 
 export const schema = {
   ...refreshable,
-  url: z.string().url().describe("Root URL to crawl (e.g. https://example.com)"),
+  url: z.url().describe("The full URL to start from, usually the homepage, e.g. https://example.com."),
   maxPages: z
     .number()
     .int()

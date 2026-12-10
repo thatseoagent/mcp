@@ -9,7 +9,7 @@ import { toolText } from "@/lib/tool-result";
 
 export const schema = {
   ...refreshable,
-  url: z.string().url().describe("The URL to validate hreflang tags for"),
+  url: z.url().describe("The full URL of the page, e.g. https://example.com/pricing."),
   checkBidirectional: z
     .boolean()
     .optional()
@@ -21,10 +21,12 @@ export const schema = {
     .optional()
     .describe("Check whether all hreflang URLs are reachable. Default: true."),
   sitemapUrl: z
-    .string()
     .url()
     .optional()
-    .describe("Optional sitemap URL, to also read hreflang annotations declared there"),
+    .describe(
+      "The full URL of a sitemap that lists this page (a urlset, not a sitemap index), to also " +
+        "read the hreflang declared in it.",
+    ),
 };
 
 export const metadata: ToolMetadata = {

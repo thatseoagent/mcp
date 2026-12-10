@@ -36,7 +36,7 @@ export const metadata: ToolMetadata = {
     "half mostly follows what marketing did elsewhere. Uses Google's own branded-query " +
     "classification from the Search Console API when the property has it, and says so; " +
     "otherwise falls back to matching the brand terms given, and says that instead. " +
-    "Needs the Google login; without it this Tool says so.",
+    "Needs the Google login.",
   annotations: {
     title: "Split branded from unbranded search",
     readOnlyHint: true,
@@ -169,9 +169,19 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
     return toolText(lines.join("\n"));
   }
 
-  // Google has not classified this property for this window. Read the queries,
-  // against the property already resolved when there is one, so both reads are
-  // about one site.
+  // Google has not classified this property for this window. Without terms there
+  // is nothing to match the queries against, so they are not asked for.
+  if (terms.length === 0) {
+    const lines = classified ? [...classified.header, ""] : ["=== BRANDED AND UNBRANDED SEARCH ===", ""];
+    lines.push(APPROXIMATION_NOTE);
+    lines.push("");
+    lines.push("No brand terms were given, so there is nothing to split on.");
+    lines.push("Pass `brandTerms`, including the misspellings people actually type.");
+    return toolText(lines.join("\n"));
+  }
+
+  // Read the queries, against the property already resolved when there is one,
+  // so both reads are about one site.
   const queryRead = { dimensions: ["query"], title: "BRANDED AND UNBRANDED SEARCH" };
   const { rows, header, footer } = classified
     ? await fetchAgain(google.searchConsole, classified, args, queryRead)
@@ -180,13 +190,6 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
   const lines = [...header];
   lines.push("");
   lines.push(APPROXIMATION_NOTE);
-
-  if (terms.length === 0) {
-    lines.push("");
-    lines.push("No brand terms were given, so there is nothing to split on.");
-    lines.push("Pass `brandTerms`, including the misspellings people actually type.");
-    return toolText(lines.join("\n"));
-  }
 
   const split = brandedSplit(rows, terms);
   const clicks = split.branded.clicks + split.unbranded.clicks;

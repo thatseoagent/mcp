@@ -24,17 +24,17 @@
  */
 export const SERVER_INSTRUCTIONS = `SEO analysis over the Operator's own sites.
 
-**Start with run_site_audit.** It produces the Full Report and, when it cannot, its
-refusal says which half of this server is available: whether nobody has logged in to
-Google, or this account holds no Search Console property for the domain. That is the
-fastest way to find out, and a refusal is a state rather than a fault — read it out and
-carry on with the Tools that need no credentials.
+**Start with run_site_audit.** It works on any domain: it always reads the public
+surface, adds Search Console and Analytics when the Google login can read them, and
+opens with what it covered and why any section was left out. A section left out is a
+state rather than a fault — say it to the Operator, and use the Tools that need no
+credentials for anything more.
 
 **Two halves.** Everything named seo_*, crawl_site, pagespeed_insights, crux_history and
 the other named external sources (wayback_history, brand_pageviews, domain_authority,
 web_risk_check, page_entities) reads a site's public surface and works
-on any domain, including one the Operator does not own. Anything named gsc_*, ga4_*,
-run_site_audit or sync_gsc_properties reads the Operator's own Google data and needs the
+on any domain, including one the Operator does not own. Anything named gsc_*, ga4_*
+or sync_gsc_properties reads the Operator's own Google data and needs the
 login; site_* crosses that data with the site's own pages, and needs it too.
 
 **Report what the Tools say about their own numbers.** They state whose threshold they

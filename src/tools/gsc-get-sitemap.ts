@@ -6,19 +6,17 @@ import { basisSection } from "@/lib/render-basis";
 import { toolText } from "@/lib/tool-result";
 import { requireWebsiteProperty, withPropertyFallback } from "@/lib/google/property";
 import { renderSitemap } from "@/lib/google/sitemap-report";
+import { gscSiteUrlSchema } from "@/lib/google/gsc-tool-shape";
 import type { GoogleReader } from "@/lib/google/reader";
 
 export const schema = {
   ...refreshable,
-  siteUrl: z
-    .string()
-    .describe("The Search Console property, or just the domain."),
+  ...gscSiteUrlSchema,
   feedpath: z
-    .string()
     .url()
     .describe(
-      "The full URL of the sitemap, exactly as gsc_list_sitemaps prints it — " +
-        "for example https://example.com/sitemap.xml",
+      "The sitemap's full URL, exactly as gsc_list_sitemaps prints it, e.g. " +
+        "https://example.com/sitemap.xml.",
     ),
 };
 
@@ -28,8 +26,7 @@ export const metadata: ToolMetadata = {
     "Read Search Console's record of one sitemap: when it was last submitted and " +
     "downloaded, how many URLs it declares, and its warnings and errors. Not how many " +
     "are indexed: Google retired that count from the API, and gsc_index_coverage_analysis " +
-    "asks page by page. Read-only: this never submits a sitemap. Needs the Google login; " +
-    "without it this Tool says so.",
+    "asks page by page. Read-only: this never submits a sitemap. Needs the Google login.",
   annotations: {
     title: "Read one Search Console sitemap",
     readOnlyHint: true,

@@ -224,17 +224,15 @@ function analytics(): AnalyticsReader {
     async listProperties() {
       // Account summaries rather than the properties endpoint: the latter
       // requires an account filter, and an Operator does not necessarily know
-      // their account ids. This one call returns every property they can read.
-      const data = await call<{
-        accountSummaries?: Array<{
-          account?: string;
-          displayName?: string;
-          propertySummaries?: Array<{ property?: string; displayName?: string }>;
-        }>;
-      }>(GA4_SERVICE, `${ANALYTICS_ADMIN}/accountSummaries?pageSize=200`);
+      // their account ids. Paged: one page held only the first 200 accounts.
+      const accounts = await listAll<{
+        account?: string;
+        displayName?: string;
+        propertySummaries?: Array<{ property?: string; displayName?: string }>;
+      }>(`${ANALYTICS_ADMIN}/accountSummaries`, "accountSummaries");
 
       const properties: Ga4Property[] = [];
-      for (const account of data.accountSummaries ?? []) {
+      for (const account of accounts) {
         for (const summary of account.propertySummaries ?? []) {
           if (!summary.property) continue;
           properties.push({
@@ -305,7 +303,11 @@ function analytics(): AnalyticsReader {
             isOpenFunnel: isOpenFunnel ?? false,
             steps: steps.map((step) => ({ name: step.name, filterExpression: stepFilter(step) })),
           },
-          ...(breakdownDimension ? { funnelBreakdown: { breakdownDimension: { name: breakdownDimension } } } : {}),
+          // `limit` 15, Google's maximum. Left out, it is 5, and the other
+          // values of the dimension are missing from the table without a word.
+          ...(breakdownDimension
+            ? { funnelBreakdown: { breakdownDimension: { name: breakdownDimension }, limit: "15" } }
+            : {}),
           // The table is the half an agent can read; the visualisation is the
           // same numbers laid out for a chart.
           funnelVisualizationType: "STANDARD_FUNNEL",

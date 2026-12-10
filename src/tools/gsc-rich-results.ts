@@ -15,7 +15,7 @@ export const metadata: ToolMetadata = {
     "Which rich results Google has actually detected on the site's busiest pages, and " +
     "which pages it found none on. This is Google's own answer, as opposed to what the " +
     "markup on the page claims — seo_schema_detection covers that side. Needs the " +
-    "Google login; without it this Tool says so.",
+    "Google login.",
   annotations: {
     title: "Check rich results Google detected",
     readOnlyHint: true,

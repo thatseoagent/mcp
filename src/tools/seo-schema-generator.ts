@@ -25,22 +25,82 @@ import { toolText } from "@/lib/tool-result";
  * Value shapes stay `unknown` on purpose: `generateSchema` and its validator
  * already own per-type validation, and duplicating it here would give two places
  * to disagree about what a valid `offers` looks like.
+ *
+ * The keys come from {@link FIELDS_BY_TYPE}, which is also what the `data`
+ * description shows a caller, so the two cannot drift apart.
  */
+
+const ADDRESS = "{streetAddress, addressLocality, addressRegion, postalCode, addressCountry}";
+const IMAGE = "image URL or [URLs]";
+
+/**
+ * Each type's fields, with the shape of any value that is not a plain string.
+ *
+ * Typed against `SchemaDataByType`, so a field added to an interface in
+ * `schema-types.ts` and not listed here fails the typecheck: an agent can only
+ * pass what this map tells it exists.
+ */
+const FIELDS_BY_TYPE: { [T in SchemaType]: { [K in keyof SchemaDataByType[T]]-?: string } } = {
+  Organization: {
+    name: "", url: "", logo: "image URL", description: "", email: "", telephone: "",
+    address: ADDRESS, sameAs: "profile URL or [URLs]", contactPoint: "{telephone, contactType, email}",
+  },
+  LocalBusiness: {
+    businessType: "schema.org subtype, e.g. Restaurant; default LocalBusiness", name: "", image: IMAGE,
+    id: "", url: "", telephone: "", priceRange: "e.g. $$", address: ADDRESS,
+    geo: "{latitude, longitude} numbers", openingHours: "[{dayOfWeek, opens, closes}], e.g. opens 09:00",
+  },
+  Article: {
+    articleType: "Article | NewsArticle | BlogPosting", headline: "", image: IMAGE, author: "{name, url}",
+    publisher: "{name, logo}", datePublished: "ISO 8601 date", dateModified: "ISO 8601 date", description: "",
+  },
+  Product: {
+    name: "", image: IMAGE, description: "", sku: "", mpn: "", brand: "",
+    offers: "{price, priceCurrency, availability, url, priceValidUntil, itemCondition}",
+    aggregateRating: "{ratingValue, reviewCount} numbers, from real reviews only",
+  },
+  BreadcrumbList: { items: "[{name, url}], from the home page down; required" },
+  WebSite: {
+    name: "", url: "", description: "",
+    searchUrl: "the site's search page, e.g. https://example.com/search; q={search_term_string} is appended",
+  },
+  Person: {
+    name: "", url: "", image: "image URL", jobTitle: "", worksFor: "organization name",
+    sameAs: "profile URL or [URLs]", description: "",
+  },
+  Event: {
+    name: "", startDate: "ISO 8601 date-time", endDate: "ISO 8601 date-time",
+    eventAttendanceMode: "schema.org URL; default OfflineEventAttendanceMode",
+    eventStatus: "schema.org URL; default EventScheduled",
+    location: "{name, streetAddress, city, postalCode, country}", image: IMAGE, description: "",
+    organizer: "organization name",
+  },
+  FAQPage: { questions: "[{question, answer}]; required" },
+  Recipe: {
+    name: "", image: IMAGE, author: "{name, url}", datePublished: "ISO 8601 date", description: "",
+    prepTime: "ISO 8601 duration, e.g. PT20M", cookTime: "ISO 8601 duration", totalTime: "ISO 8601 duration",
+    recipeYield: "e.g. 4 servings", recipeCategory: "", recipeCuisine: "",
+    recipeIngredient: "ingredient or [ingredients]", recipeInstructions: "step or [steps]",
+    nutrition: "{calories}",
+  },
+};
+
+/** `Organization: name, logo (image URL), …` — the per-type reference the `data` description carries. */
+function describeFields(): string {
+  return Object.entries(FIELDS_BY_TYPE)
+    .map(([type, fields]) => {
+      const list = Object.entries(fields).map(([name, shape]) => (shape ? `${name} (${shape})` : name));
+      return `${type}: ${list.join(", ")}.`;
+    })
+    .join(" ");
+}
+
 const SCHEMA_DATA_FIELDS = z
   .object(
     Object.fromEntries(
-      [
-        "address", "aggregateRating", "articleType", "author", "brand",
-        "businessType", "contactPoint", "cookTime", "dateModified",
-        "datePublished", "description", "email", "endDate",
-        "eventAttendanceMode", "eventStatus", "geo", "headline", "id", "image",
-        "items", "jobTitle", "location", "logo", "mpn", "name", "nutrition",
-        "offers", "openingHours", "organizer", "prepTime", "priceRange",
-        "publisher", "questions", "recipeCategory", "recipeCuisine",
-        "recipeIngredient", "recipeInstructions", "recipeYield", "sameAs",
-        "searchUrl", "sku", "startDate", "telephone", "totalTime", "url",
-        "worksFor",
-      ].map((field) => [field, z.unknown().optional()]),
+      [...new Set(Object.values(FIELDS_BY_TYPE).flatMap((fields) => Object.keys(fields)))]
+        .sort()
+        .map((field) => [field, z.unknown().optional()]),
     ),
   )
   .strict();
@@ -59,11 +119,13 @@ export const schema = {
       "FAQPage",
       "Recipe",
     ])
-    .describe("The type of schema to generate"),
+    .describe("The schema.org type to generate. Decides which `data` fields are read."),
   data: SCHEMA_DATA_FIELDS.describe(
-    "Type-specific data fields for the chosen type. Only the fields that type " +
-      "uses are read; anything else is rejected rather than silently dropped. " +
-      "Fields left empty use placeholder values like [ORGANIZATION_NAME].",
+    "The values for the chosen `type`. Strings unless a shape is given; `{}` is an object, " +
+      "`[]` an array. A required field left out becomes a placeholder like [ORGANIZATION_NAME], " +
+      "listed in the answer; an optional one is left out of the markup. A field not listed for " +
+      "the chosen type is rejected. " +
+      describeFields(),
   ),
 };
 
@@ -96,6 +158,17 @@ export default defineTool(
     // reader being told the failure was unexpected.
     if (!isRecord(data)) {
       throw new InvalidInputError("data must be an object of schema fields");
+    }
+
+    // zod knows every field of every type, not which belong to this one, so a
+    // Recipe's `prepTime` sent with `type: "Article"` was accepted and dropped.
+    const known = FIELDS_BY_TYPE[type as SchemaType];
+    const foreign = Object.keys(data).filter((field) => data[field] !== undefined && !(field in known));
+    if (foreign.length > 0) {
+      throw new InvalidInputError(
+        `${type} does not read ${foreign.map((field) => `\`${field}\``).join(", ")}. ` +
+          `Its fields are: ${Object.keys(known).join(", ")}.`,
+      );
     }
 
     // The cast is what the schema above buys: zod has already established that

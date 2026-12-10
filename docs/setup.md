@@ -233,10 +233,10 @@ Then:
 property, and produces the Full Report — public surface, Search Console and
 Analytics together. It records every number it measures.
 
-**It refuses rather than degrading.** If Google is not connected, or you do not
-have access to that property, it says which and stops, instead of returning the
-public-surface half dressed as a complete report. See
-[ADR-0003](./adr/0003-tools-fail-rather-than-degrade.md).
+**It runs what it can.** If Google is not connected, or you do not have access to
+that property, it still reports on the public surface, and its first lines say
+which sections were not included and why. See
+[ADR-0007](./adr/0007-the-site-audit-runs-what-it-can.md).
 
 ### Analytics needs one more thing
 
@@ -361,10 +361,11 @@ the type of an existing one.
 A previous grant is still active. Remove this app at
 <https://myaccount.google.com/permissions> and run `pnpm mcp-auth` again.
 
-**`No Full Report for example.com: No Search Console property found`**
-This Google account holds no property covering that domain. Add and verify the
-site at <https://search.google.com/search-console>, or run `pnpm mcp-auth` again to
-switch accounts. The credential-free Tools work on it regardless.
+**`Not included: Search Console — No Search Console property found`**
+`run_site_audit` still ran, with the public surface only. This Google account
+holds no property covering that domain. Add and verify the site at
+<https://search.google.com/search-console>, or run `pnpm mcp-auth` again to switch
+accounts, and the next run includes Search Console.
 
 **`...property found but not verified`**
 The property exists and verification was never completed, so Google returns no

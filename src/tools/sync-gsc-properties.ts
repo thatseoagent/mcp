@@ -27,7 +27,7 @@ export const metadata: ToolMetadata = {
     "for: which Search Console property covers each, and whether this account can " +
     "actually read it. Access is checked against Google on every run rather than " +
     "remembered, so gaining or losing access in Search Console shows up here without " +
-    "any other step. Needs the Google login; without it this Tool says so.",
+    "any other step. Needs the Google login.",
   annotations: {
     title: "Register Sites and check Google access",
     readOnlyHint: false,

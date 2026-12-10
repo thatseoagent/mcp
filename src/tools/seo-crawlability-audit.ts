@@ -9,7 +9,7 @@ import { notCheckedSection } from "@/lib/render-basis";
 
 export const schema = {
   ...refreshable,
-  url: z.string().url().describe("The URL to audit for crawlability issues"),
+  url: z.url().describe("The full URL to audit, as it is linked or submitted, e.g. https://example.com/pricing. Redirects from it are followed and reported."),
 };
 
 export const metadata: ToolMetadata = {

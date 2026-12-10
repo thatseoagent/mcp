@@ -20,15 +20,34 @@
  * yet. Clamping it and saying so is the honest shape.
  */
 
+import { InvalidInputError } from "@/lib/invalid-input-error";
+
 /** How far behind Search Console runs. Google documents two to three days. */
 export const LAG_DAYS = 3;
 
-/** Google's retention for Search Analytics. */
-const RETENTION_DAYS = 16 * 30;
+/** Google's retention for Search Analytics, in calendar months. */
+const RETENTION_MONTHS = 16;
 
 /** `YYYY-MM-DD` for a date, in UTC, which is the only timezone Google uses here. */
 function isoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
+}
+
+/**
+ * The oldest day Search Console still holds: sixteen calendar months back.
+ *
+ * Calendar months rather than `16 * 30` days, which fell about a week short and
+ * clamped away days Google still had — then said they "no longer exist".
+ */
+export function retentionStart(now = new Date()): string {
+  const date = new Date(now);
+  date.setUTCMonth(date.getUTCMonth() - RETENTION_MONTHS);
+  return isoDate(date);
+}
+
+/** A real calendar date written `YYYY-MM-DD`: the only date form Search Console takes. */
+export function isIsoDate(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && isoDate(new Date(`${value}T00:00:00Z`)) === value;
 }
 
 /** `YYYY-MM-DD` for a number of days before now. */
@@ -79,11 +98,25 @@ export function resolveWindow(
   // its end. It started `days` before, which made the default "28 days" 29 —
   // one more day than it said, and one more than a GA4 `28daysAgo`–`yesterday`
   // window it might be set beside.
+  //
+  // Counted back from the end date the window actually has, whoever chose it.
+  // It was counted from today unless the data was fresh, so an `endDate` months
+  // back got a start after its end.
   const span = Math.max(1, options.days ?? 28);
-  const requestedStart =
-    options.startDate ??
-    (options.fresh ? shiftDate(endDate, -(span - 1)) : daysAgo(LAG_DAYS + span - 1, now));
-  const earliest = daysAgo(RETENTION_DAYS, now);
+  const requestedStart = options.startDate ?? shiftDate(endDate, -(span - 1));
+  const earliest = retentionStart(now);
+
+  // Refused rather than sent: Google answers an inverted or deleted window with
+  // an error or with no rows, and "no rows" reads as a site with no traffic.
+  if (options.startDate && requestedStart > endDate) {
+    throw new InvalidInputError(`\`startDate\` ${requestedStart} is after \`endDate\` ${endDate}.`);
+  }
+  if (endDate < earliest) {
+    throw new InvalidInputError(
+      `The whole window, ending ${endDate}, is older than Search Console keeps: Google holds ` +
+        `sixteen months of Search Analytics, back to ${earliest}. Choose an \`endDate\` after that.`,
+    );
+  }
 
   let startDate = requestedStart;
   if (requestedStart < earliest) {
@@ -179,7 +212,7 @@ export function calendarMonths(count: number, now = new Date()): MonthsWindow {
   // worth a second rule, and ending a month early is the conservative error.
   const [year, month] = settled.split("-").map(Number);
   const months: CalendarMonth[] = [];
-  const earliest = daysAgo(RETENTION_DAYS, now);
+  const earliest = retentionStart(now);
 
   for (let back = count; back >= 1; back--) {
     const first = new Date(Date.UTC(year, month - 1 - back, 1));

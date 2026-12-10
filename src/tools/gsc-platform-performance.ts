@@ -31,7 +31,7 @@ export const metadata: ToolMetadata = {
     "How the Operator's social profiles do in Google Search: clicks, impressions, CTR and " +
     "the top queries for each YouTube, Instagram, TikTok or X profile verified in Search " +
     "Console as a Platform Property. Reads every one the account holds, or the one named. " +
-    "Needs the Google login; without it this Tool says so.",
+    "Needs the Google login.",
   annotations: {
     title: "Read social profile performance in Google Search",
     readOnlyHint: true,

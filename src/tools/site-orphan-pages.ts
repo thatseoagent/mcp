@@ -25,7 +25,6 @@ export const schema = {
         "site as was reached.",
     ),
   sitemapUrl: z
-    .string()
     .url()
     .optional()
     .describe(
@@ -41,7 +40,7 @@ export const metadata: ToolMetadata = {
     "site lists or links that Google showed nobody. Crosses Search Console's pages with a " +
     "crawl of the site (at most 50 pages) and its sitemaps, and counts what is only in the " +
     "sitemap, only in the crawl, or in both. Honours robots.txt and paces itself. Needs the " +
-    "Google login; without it this Tool says so.",
+    "Google login.",
   annotations: {
     title: "Find orphan and zombie pages",
     readOnlyHint: true,
@@ -233,13 +232,16 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
     // Each one is asked for before it is called an orphan. Search Console keeps
     // showing a URL for weeks after it starts redirecting, and nothing on the
     // site links to a retired URL — so a page renamed with a 308 read as an
-    // orphan, when the site had done exactly the right thing. Only the ones
-    // printed are re-read; the rest are withheld from the list anyway.
-    const reread = await readPages(notLinked.slice(0, MAX_SHOWN).map((page) => page.url));
+    // orphan, when the site had done exactly the right thing. Only the busiest
+    // MAX_SHOWN are re-read; the rest are counted, not listed, because a list
+    // of them would mix redirects in with orphans.
+    const checked = notLinked.slice(0, MAX_SHOWN);
+    const unchecked = notLinked.length - checked.length;
+    const reread = await readPages(checked.map((page) => page.url));
     const redirected: Array<(typeof notLinked)[number] & { to: string }> = [];
     const unanswered: Array<(typeof notLinked)[number] & { reason: string }> = [];
     const unreached: typeof notLinked = [];
-    notLinked.forEach((page, index) => {
+    checked.forEach((page, index) => {
       const read = reread[index];
       if (read?.ok && urlKey(read.page.url) !== urlKey(page.url)) redirected.push({ ...page, to: read.page.url });
       else if (read && !read.ok) unanswered.push({ ...page, reason: read.reason });
@@ -250,7 +252,7 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
       ? `NOT REACHED WITHIN ${crawl.pagesLimit} PAGES (${unreached.length})`
       : `ORPHAN CANDIDATES (${unreached.length})`;
     lines.push(`=== ${heading} ===`);
-    if (unreached.length === 0) {
+    if (unreached.length === 0 && unchecked === 0) {
       lines.push(
         crawl.truncated
           ? `Every page Search Console reported on ${crawlHost} was linked from the ${crawl.pagesCrawled} page(s) crawled.`
@@ -277,6 +279,12 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
           { noun: "pages" },
         ),
       );
+      if (unchecked > 0) {
+        lines.push(
+          `  …and ${unchecked} more not linked, with fewer impressions. Those were not asked for ` +
+            `again, so some may be redirects or retired URLs rather than orphans.`,
+        );
+      }
     }
     if (redirected.length > 0) {
       lines.push("");

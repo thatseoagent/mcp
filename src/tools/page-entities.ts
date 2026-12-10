@@ -21,7 +21,7 @@ import { withheld } from "@/lib/render-list";
 
 export const schema = {
   ...refreshable,
-  url: z.string().url().describe("The page to read"),
+  url: z.url().describe("The full URL of the page, e.g. https://example.com/pricing."),
   targetEntity: z
     .string()
     .min(2)
@@ -43,8 +43,7 @@ export const metadata: ToolMetadata = {
     "text is sent to Google Cloud, capped at 10,000 characters, and the output says how much " +
     "was sent and roughly how many billing units it used. " +
     `Needs ${NATURAL_LANGUAGE_KEY_REQUIREMENT.variable} with the Cloud Natural Language API ` +
-    "enabled on a Google Cloud project that has billing (5,000 entity units a month are free); " +
-    "without it this Tool returns an error saying so.",
+    "enabled on a Google Cloud project that has billing (5,000 entity units a month are free).",
   annotations: {
     title: "Read a page's entities and categories",
     readOnlyHint: true,

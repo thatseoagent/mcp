@@ -47,7 +47,7 @@ export const metadata: ToolMetadata = {
     "Reads robots.txt for every known AI crawler, grouped by what it is for — AI search, " +
     "user-requested fetches, training — and crosses it with AI-referred sessions per assistant " +
     "from GA4: flags a blocked search crawler for an assistant that is still referring, and says " +
-    "when a block is only a training opt-out. Needs the Google login; without it this Tool says so.",
+    "when a block is only a training opt-out. Needs the Google login.",
   annotations: {
     title: "Cross AI crawler rules with AI traffic",
     readOnlyHint: true,

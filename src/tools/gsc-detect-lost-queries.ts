@@ -24,9 +24,9 @@ export const metadata: ToolMetadata = {
   name: "gsc_detect_lost_queries",
   description:
     "Find queries the site was being seen for in the previous window and is not being " +
-    "seen for now. Distinguishes 'stopped being reported' from 'stopped existing', " +
-    "because Search Console withholds queries and both look identical. Needs the " +
-    "Google login; without it this Tool says so.",
+    "seen for now. A query Search Console stopped reporting (it withholds rare ones) " +
+    "looks exactly like one nobody searches any more, so a query listed may be either. Needs the " +
+    "Google login.",
   annotations: {
     title: "Find queries that disappeared",
     readOnlyHint: true,

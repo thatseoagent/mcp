@@ -17,11 +17,10 @@ const MAX_URLS = 10;
 
 export const schema = {
   url: z
-    .string()
     .url()
     .describe("The site's homepage, or any URL on it. Its homepage is always looked up"),
   urls: z
-    .array(z.string().url())
+    .array(z.url())
     .max(MAX_URLS - 1)
     .optional()
     .describe(
@@ -39,8 +38,7 @@ export const metadata: ToolMetadata = {
     "way to see what it would show; \"not flagged\" means not on Google's lists at the moment " +
     "of lookup. " +
     `Needs ${WEB_RISK_KEY_REQUIREMENT.variable} with the Web Risk API enabled on a Google Cloud ` +
-    "project that has billing (100,000 lookups a month are free); without it this Tool returns " +
-    "an error saying so.",
+    "project that has billing (100,000 lookups a month are free).",
   annotations: {
     title: "Check Google's unsafe-site lists",
     readOnlyHint: true,

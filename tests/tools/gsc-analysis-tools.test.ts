@@ -218,6 +218,27 @@ describe("gsc_device_gap and gsc_country_opportunity", () => {
     expect(text).toContain("The usual");
     expect(text).toContain("seo_hreflang_validator");
   });
+
+  it("lists a big country with no clicks at all, the clearest case of the pattern", async () => {
+    const google = readerWith({
+      country: [row(["deu"], 0, 900, 6), row(["esp"], 90, 1000, 6)],
+    });
+
+    const text = textOf(await countryOpportunity(window, google));
+
+    expect(text).toContain("=== SEEN, NOT CLICKED ===");
+    expect(text.slice(text.indexOf("=== SEEN, NOT CLICKED ==="))).toContain("deu");
+  });
+
+  it("lists a device with no clicks at all", async () => {
+    const google = readerWith({
+      device: [row(["MOBILE"], 0, 1000, 8), row(["DESKTOP"], 60, 500, 8)],
+    });
+
+    const text = textOf(await deviceGap(window, google));
+
+    expect(text).not.toContain("No device converts markedly worse");
+  });
 });
 
 describe("gsc_search_appearance and gsc_serp_features_gap", () => {
@@ -286,6 +307,36 @@ describe("gsc_discover_performance", () => {
     const text = textOf(await discover(window, google));
 
     expect(text).toContain("no position column, and that is not an omission");
+  });
+
+  it("prints the property's own total, not the sum of the pages read", async () => {
+    // Past the row limit the sum fell short and was still labelled a total.
+    const google = readerWith({ page: [row(["/news/a"], 400, 9000, 0)], "": [row([], 1500, 40000, 0)] });
+
+    const text = textOf(await discover(window, google));
+
+    expect(text).toContain("Clicks: 1500");
+    expect(text).toContain("Impressions: 40000");
+  });
+});
+
+describe("gsc_page_query_map", () => {
+  it("asks Google for the one page, rather than filtering the whole site's rows", async () => {
+    const asked: SearchAnalyticsQuery[] = [];
+    const google = fakeGoogleReader({
+      searchConsole: {
+        searchAnalytics: async (query: SearchAnalyticsQuery) => {
+          asked.push(query);
+          return [row(["https://example.com/a", "q"], 5, 100, 6)];
+        },
+      },
+    });
+
+    await pageQueryMap({ ...window, page: "https://example.com/a" }, google);
+
+    expect(asked[0].dimensionFilterGroups).toEqual([
+      { groupType: "and", filters: [{ dimension: "page", operator: "equals", expression: "https://example.com/a" }] },
+    ]);
   });
 });
 
@@ -471,5 +522,15 @@ describe("gsc_detect_featured_snippets", () => {
 
     expect(text).toContain("has other causes than a snippet");
     expect(text).toContain("Look at");
+  });
+
+  it("does not call one search and one click a held snippet", async () => {
+    const google = readerWith({ query: [row(["rare"], 1, 1, 1), row(["common"], 40, 100, 1)] });
+
+    const text = textOf(await featuredSnippets(window, google));
+
+    expect(text).toContain("=== POSSIBLY HOLDING (1) ===");
+    expect(text).toContain("common");
+    expect(text).not.toContain("rare —");
   });
 });

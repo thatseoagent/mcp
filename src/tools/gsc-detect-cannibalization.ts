@@ -21,7 +21,7 @@ export const metadata: ToolMetadata = {
   description:
     "Find queries where more than one page of the site appears in Google's results. " +
     "Reports what the rows show without calling it a fault — two pages on one query is " +
-    "often correct. Needs the Google login; without it this Tool says so.",
+    "often correct. Needs the Google login.",
   annotations: {
     title: "Find queries with more than one page",
     readOnlyHint: true,

@@ -25,8 +25,7 @@ export const metadata: ToolMetadata = {
   description:
     "Find queries the site is already being seen for, sitting just below the fold, and " +
     "not being clicked — the ones where a better title and description usually help " +
-    "more than a ranking effort would. Needs the Google login; without it this Tool " +
-    "says so.",
+    "more than a ranking effort would. Needs the Google login.",
   annotations: {
     title: "Find quick wins in Search Console",
     readOnlyHint: true,

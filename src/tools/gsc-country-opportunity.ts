@@ -13,8 +13,7 @@ export const metadata: ToolMetadata = {
   description:
     "Where in the world the site is being seen, and where it is being seen without " +
     "being clicked. A country with impressions and no clicks is usually a language or " +
-    "an intent mismatch rather than a ranking problem. Needs the Google login; without " +
-    "it this Tool says so.",
+    "an intent mismatch rather than a ranking problem. Needs the Google login.",
   annotations: {
     title: "Compare performance by country",
     readOnlyHint: true,
@@ -62,9 +61,12 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
 
   // Seen a lot, clicked rarely, and big enough to matter. Countries below the
   // share floor are excluded because a 100% CTR gap on nine impressions is
-  // arithmetic rather than a market.
+  // arithmetic rather than a market. A country with no clicks at all is the
+  // clearest case, not one to skip; only a site with no clicks anywhere has no
+  // average to fall below.
+  const siteClicked = shares.some((share) => share.totals.clicks > 0);
   const untapped = shares.filter(
-    (share) => share.impressionShare >= MIN_SHARE && share.ctrRatio > 0 && share.ctrRatio < 0.5,
+    (share) => siteClicked && share.impressionShare >= MIN_SHARE && share.ctrRatio < 0.5,
   );
 
   lines.push("");

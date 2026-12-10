@@ -4,16 +4,30 @@ import { defineGoogleTool } from "@/lib/define-tool";
 import { refreshable } from "@/lib/with-cache";
 import { basisSection } from "@/lib/render-basis";
 import { toolText } from "@/lib/tool-result";
+import { describeToolFailure } from "@/lib/tool-failure";
 import { persistenceStatus } from "@/lib/db/runtime";
-import { NoDatabaseError, registerSite, rememberGoogleProperty } from "@/lib/sites";
+import { registerSite, rememberGoogleProperty, type Site } from "@/lib/sites";
+import { normaliseDomain } from "@/lib/url-match";
 import { accessFor } from "@/lib/google/property-access";
 import { resolveWindow } from "@/lib/google/gsc-dates";
 import { positionOf } from "@/lib/google/gsc-analysis";
+import { resolveGa4Property } from "@/lib/google/ga4-tool-shape";
 import { aiReferred } from "@/lib/google/traffic-segments";
-import { recordReadings, rollUpMonths, movementOf, type Reading } from "@/lib/metric-history";
+import {
+  recordReadings,
+  rollUpMonths,
+  movementOf,
+  STANDARD_WINDOW_DAYS,
+  type Reading,
+} from "@/lib/metric-history";
 import { failRefresh, finishRefresh, startRefresh } from "@/lib/site-refresh";
-import { InvalidInputError } from "@/lib/invalid-input-error";
 import { analyzeSecurityHeaders } from "@/lib/analyzers/security-analyzer";
+import { analyzeOnPageSeo } from "@/lib/analyzers/onpage-seo";
+import { analyzeRobotsTxt } from "@/lib/analyzers/robots-analyzer";
+import { readGeo } from "@/lib/geo-reading";
+import { readEeat } from "@/lib/eeat-reading";
+import { renderCoverage } from "@/lib/render-scored-checks";
+import { withheld } from "@/lib/render-list";
 import type { GoogleReader } from "@/lib/google/reader";
 
 export const schema = {
@@ -25,23 +39,32 @@ export const schema = {
     .string()
     .optional()
     .describe(
-      "The GA4 property for this Site, e.g. `properties/123456789`. Analytics has no " +
-        "identifier carrying a domain, so it cannot be inferred — run " +
-        "sync_gsc_properties to see the candidates.",
+      "The GA4 property for this Site, e.g. `properties/123456789` or `123456789`. Analytics " +
+        "has no identifier carrying a domain, so it cannot be inferred: run ga4_list_properties " +
+        "to see the candidates. Remembered for later runs.",
     ),
-  days: z.number().int().optional().describe("How many days the report covers. Default 28."),
+  days: z
+    .number()
+    .int()
+    .min(1)
+    .optional()
+    .describe(
+      `How many days the Search Console and Analytics figures cover. Default ${STANDARD_WINDOW_DAYS}. ` +
+        "A run is only compared with earlier runs over the same number of days.",
+    ),
 };
 
 export const metadata: ToolMetadata = {
   name: "run_site_audit",
   description:
-    "The entry point. Audits a Site and produces the Full Report: its public surface, " +
-    "Search Console and Analytics together, with every number recorded so the next run " +
-    "can be compared against it. Refuses rather than degrading — without the Google " +
-    "login, or without access to this Site's property, it says what to fix instead of " +
-    "returning a smaller report. The credential-free Tools cover that case.",
+    "The entry point. Audits a Site with whatever access this server has: the public " +
+    "surface always (on-page basics, robots.txt, security headers, GEO and E-E-A-T on the " +
+    "home page), plus Search Console and Analytics when the Google login can read them. " +
+    "The report lists which sections it included and why any was left out; missing " +
+    "Google access is not an error. Each run is recorded, when the database is available, " +
+    "so the next one can be compared against it.",
   annotations: {
-    title: "Run a full site audit",
+    title: "Run a site audit",
     readOnlyHint: false,
     destructiveHint: false,
     idempotentHint: false,
@@ -50,116 +73,127 @@ export const metadata: ToolMetadata = {
 };
 
 /** Completes the sentence "Could not …" for every failure this Tool can return. */
-const FAILURE_CONTEXT = "run the full audit for this Site";
+const FAILURE_CONTEXT = "run the audit for this Site";
 
-/**
- * The refusal an Operator without Property Access reads.
- *
- * ADR-0003, and the sentence matters as much as the refusal: this Tool *could*
- * return the public-surface analysis and call it a report, and the reason it
- * must not is that the Operator usually does have the access — so a degraded
- * result is far more likely to be a misconfiguration nobody surfaced than a
- * deliberate choice, and it arrives looking complete.
- *
- * An {@link InvalidInputError} because the Operator supplied the domain and is
- * the party who can fix the situation, which also makes the message safe to
- * publish through the Tool failure seam.
- */
-function refuse(domain: string, why: string): InvalidInputError {
-  return new InvalidInputError(
-    `No Full Report for ${domain}: ${why}\n\n` +
-      `This Tool does not fall back to a smaller report. The public-surface analysis it ` +
-      `would contain is available on its own from the Tools that need no credentials — ` +
-      `seo_analyze_page, crawl_site, seo_geo_score, seo_eeat_score, seo_security_headers, ` +
-      `seo_crawlability_audit and seo_llms_txt — and calling one of those is an explicit ` +
-      `choice rather than a report that quietly left half its subject out.`,
-  );
-}
+/** How many on-page issues to print before pointing at the Tool that lists them all. */
+const MAX_ISSUES = 8;
 
 /** `value` rounded to a sane precision for storage, or `null` if it is not a number. */
 function measured(value: number | undefined): number | null {
   return typeof value === "number" && Number.isFinite(value) ? Math.round(value * 100) / 100 : null;
 }
 
-export async function handler(
-  { domain, ga4PropertyId, days }: InferSchema<typeof schema>,
+/**
+ * Why a section is in the report or not, said once in the coverage list.
+ *
+ * ADR-0007: the audit runs what this server can run and says what it left out.
+ * A missing section is named with its reason, so a basic report can never be
+ * read as a full one.
+ */
+interface Coverage {
+  section: string;
+  included: boolean;
+  note: string;
+}
+
+/** A section's own lines and the readings it recorded. */
+interface Section {
+  lines: string[];
+  readings: Reading[];
+}
+
+/** One failed part of a section, said the way the failure seam would say it. */
+function couldNotRead(error: unknown, what: string): string {
+  return `could not be read on this run. ${describeToolFailure(error, `read ${what}`)}`;
+}
+
+// ── Google access ───────────────────────────────────────────────────────────
+
+interface GoogleAccess {
+  /** The Search Console property to read, or why there is none. */
+  searchConsole: { siteUrl: string } | { reason: string };
+  /** The GA4 property to read, or why there is none. */
+  analytics: { property: string } | { reason: string };
+}
+
+/**
+ * What this server can read about the Site from Google, asked before anything
+ * is read. Every way of not having access is a reason, never a thrown error.
+ */
+async function googleAccess(
   google: GoogleReader,
-) {
-  const status = persistenceStatus();
-  if (!status.available) {
-    // History is the reason this Tool exists. Producing a report that is not
-    // recorded would be a different Tool wearing this one's name.
-    throw new NoDatabaseError(status.reason ?? "persistence is unavailable");
-  }
-
-  const site = registerSite(domain);
-
-  // Property Access first, and asked of Google rather than read from the Site.
-  const properties = await google.searchConsole.listProperties();
-  const access = accessFor(site.domain, properties);
-  rememberGoogleProperty(site.domain, { gscSiteUrl: access.siteUrl });
-
-  if (access.state !== "granted") {
-    throw refuse(site.domain, access.explanation);
-  }
-
-  const window = resolveWindow({ days: days ?? 28 });
-  const refresh = startRefresh(site.id);
-
+  domain: string,
+  site: Site | null,
+  ga4PropertyId: string | undefined,
+): Promise<GoogleAccess> {
+  let loginReason: string | null = null;
+  let searchConsole: GoogleAccess["searchConsole"];
   try {
-    const lines: string[] = ["=== FULL REPORT ==="];
-    lines.push(`Site: ${site.domain}`);
-    lines.push(`Search Console property: ${access.siteUrl}`);
-    lines.push(`Window: ${window.startDate} to ${window.endDate}`);
-    for (const note of window.notes) {
-      lines.push("");
-      lines.push(`Note: ${note}`);
+    const access = accessFor(domain, await google.searchConsole.listProperties());
+    if (site) rememberGoogleProperty(site.domain, { gscSiteUrl: access.siteUrl });
+    searchConsole =
+      access.state === "granted" && access.siteUrl
+        ? { siteUrl: access.siteUrl }
+        : { reason: access.explanation };
+  } catch (error) {
+    // Not logged in, or Google refused this login. Either way the same reason
+    // stands for Analytics: it is the same login.
+    loginReason = describeToolFailure(error, "read the Search Console properties this login holds");
+    searchConsole = { reason: loginReason };
+  }
+
+  let analytics: GoogleAccess["analytics"];
+  if (loginReason) {
+    analytics = { reason: loginReason };
+  } else {
+    try {
+      const named = ga4PropertyId ?? site?.ga4PropertyId ?? null;
+      analytics = named
+        ? { property: resolveGa4Property(named) }
+        : {
+            reason:
+              "no GA4 property is linked to this Site, and Analytics identifies a property by a " +
+              "number rather than a domain, so it cannot be guessed. Run ga4_list_properties, then " +
+              "pass `ga4PropertyId` here once; it is remembered.",
+          };
+    } catch (error) {
+      analytics = { reason: describeToolFailure(error, "resolve the GA4 property") };
     }
+  }
 
-    const readings: Reading[] = [];
-    // What GA4 said about its own figures, for the basis section that closes
-    // the report. Empty when Analytics was not run or said nothing.
-    const analyticsCaveats: string[] = [];
+  return { searchConsole, analytics };
+}
 
-    // ── Search Console ─────────────────────────────────────────────────────
-    const totals = await google.searchConsole.searchAnalytics({
-      siteUrl: access.siteUrl!,
-      startDate: window.startDate,
-      endDate: window.endDate,
-      rowLimit: 1,
-    });
-    const site_ = totals[0];
+// ── Sections ────────────────────────────────────────────────────────────────
 
-    lines.push("");
-    lines.push("=== SEARCH CONSOLE ===");
-    if (!site_) {
-      // A window with no data is a real answer. Recorded as `null` rather than
-      // zero: the section ran and Google reported nothing, which is not the same
-      // as a site with no clicks.
+const GSC_METRICS = ["gsc.clicks", "gsc.impressions", "gsc.ctr", "gsc.position"];
+
+async function searchConsoleSection(
+  google: GoogleReader,
+  siteUrl: string,
+  window: { startDate: string; endDate: string },
+  windowDays: number,
+): Promise<Section> {
+  const lines = ["", "=== SEARCH CONSOLE ===", `Property: ${siteUrl}`];
+  // Unanswered, not zero: the section ran and could not say.
+  const unanswered = GSC_METRICS.map((metric) => ({ metric, value: null, windowDays }));
+  try {
+    const [totals, topQueries] = await Promise.all([
+      google.searchConsole.searchAnalytics({ siteUrl, ...window, rowLimit: 1 }),
+      google.searchConsole.searchAnalytics({ siteUrl, ...window, dimensions: ["query"], rowLimit: 10 }),
+    ]);
+    const whole = totals[0];
+    if (!whole) {
+      // A window with no data is a real answer, and not the same as a site with
+      // no clicks.
       lines.push("No search data in this window.");
-      for (const metric of ["gsc.clicks", "gsc.impressions", "gsc.ctr", "gsc.position"]) {
-        readings.push({ metric, value: null });
-      }
-    } else {
-      lines.push(`Clicks: ${site_.clicks}`);
-      lines.push(`Impressions: ${site_.impressions}`);
-      lines.push(`CTR: ${(site_.ctr * 100).toFixed(2)}%`);
-      lines.push(`Average position: ${positionOf(site_).toFixed(1)}`);
-      readings.push(
-        { metric: "gsc.clicks", value: measured(site_.clicks) },
-        { metric: "gsc.impressions", value: measured(site_.impressions) },
-        { metric: "gsc.ctr", value: measured(site_.ctr * 100) },
-        { metric: "gsc.position", value: measured(positionOf(site_)) },
-      );
+      return { lines, readings: unanswered };
     }
 
-    const topQueries = await google.searchConsole.searchAnalytics({
-      siteUrl: access.siteUrl!,
-      startDate: window.startDate,
-      endDate: window.endDate,
-      dimensions: ["query"],
-      rowLimit: 10,
-    });
+    lines.push(`Clicks: ${whole.clicks}`);
+    lines.push(`Impressions: ${whole.impressions}`);
+    lines.push(`CTR: ${(whole.ctr * 100).toFixed(2)}%`);
+    lines.push(`Average position: ${positionOf(whole).toFixed(1)}`);
     if (topQueries.length > 0) {
       lines.push("");
       lines.push("Top queries — clicks / impressions / position");
@@ -169,92 +203,267 @@ export async function handler(
         );
       }
     }
+    return {
+      lines,
+      readings: [
+        { metric: "gsc.clicks", value: measured(whole.clicks), windowDays },
+        { metric: "gsc.impressions", value: measured(whole.impressions), windowDays },
+        { metric: "gsc.ctr", value: measured(whole.ctr * 100), windowDays },
+        { metric: "gsc.position", value: measured(positionOf(whole)), windowDays },
+      ],
+    };
+  } catch (error) {
+    lines.push(`Search Console ${couldNotRead(error, "Search Console")}`);
+    return { lines, readings: unanswered };
+  }
+}
 
-    // ── Analytics ──────────────────────────────────────────────────────────
-    lines.push("");
-    lines.push("=== ANALYTICS ===");
-    const property = ga4PropertyId ?? site.ga4PropertyId;
-    if (!property) {
-      // Named as not-run rather than as zero, and with the step that fixes it.
-      // GA4 has no identifier carrying a domain, so this genuinely cannot be
-      // inferred — which is a different thing from being unavailable.
-      lines.push("Not run: no GA4 property is linked to this Site.");
-      lines.push("GA4 identifies a property by a number, not by a domain, so it cannot be");
-      lines.push("guessed. Run sync_gsc_properties to see the candidates, then pass");
-      lines.push("`ga4PropertyId` here. Nothing below is missing because of this — the");
-      lines.push("Analytics figures simply were not measured on this run.");
+async function analyticsSection(
+  google: GoogleReader,
+  property: string,
+  window: { startDate: string; endDate: string },
+  windowDays: number,
+  caveats: string[],
+): Promise<Section> {
+  const lines = ["", "=== ANALYTICS ===", `Property: ${property}`];
+  try {
+    // The site's sessions and its AI-referred ones from one reading, the same
+    // one ga4_ai_traffic makes, so the two Tools cannot disagree about a
+    // property. Over Search Console's dates, so the two sections describe one
+    // period: it was `28daysAgo` to yesterday, three days off the other.
+    const ai = await aiReferred(google, { property, dateRange: window });
+    const total = ai.siteSessions ?? undefined;
+    lines.push(
+      total === undefined
+        ? "Sessions: not measured — GA4 reported no total for this window"
+        : `Sessions: ${Math.round(total)}`,
+    );
+    lines.push(`From AI assistants: ${Math.round(ai.sessions)}`);
+    caveats.push(...ai.caveats.map((caveat) => `GA4: ${caveat}`));
+    return {
+      lines,
+      readings: [
+        { metric: "ga4.sessions", value: measured(total), windowDays },
+        { metric: "ga4.aiSessions", value: measured(ai.sessions), windowDays },
+      ],
+    };
+  } catch (error) {
+    lines.push(`Analytics ${couldNotRead(error, "Analytics")}`);
+    return {
+      lines,
+      readings: [
+        { metric: "ga4.sessions", value: null, windowDays },
+        { metric: "ga4.aiSessions", value: null, windowDays },
+      ],
+    };
+  }
+}
+
+/** On-page basics, robots.txt, security headers, GEO and E-E-A-T, of the home page. */
+async function publicSurfaceSection(home: string): Promise<Section> {
+  const lines = ["", "=== PUBLIC SURFACE ===", `Page read: ${home}`];
+  const readings: Reading[] = [];
+
+  // Independent reads of one page, so one failing leaves the others standing.
+  // Each fetches through the shared single-flight cache, so the page is asked
+  // for once.
+  const [onPage, robots, security, geo, eeat] = await Promise.allSettled([
+    analyzeOnPageSeo(home),
+    analyzeRobotsTxt(home),
+    analyzeSecurityHeaders(home),
+    readGeo(home),
+    readEeat(home),
+  ]);
+
+  lines.push("");
+  if (onPage.status === "fulfilled") {
+    const { meta, headings, content, images, issues } = onPage.value;
+    lines.push("On-page:");
+    lines.push(`  Title: ${meta.title ?? "(missing)"} (${meta.titleLength} chars)`);
+    lines.push(`  Description: ${meta.description ? `${meta.descriptionLength} chars` : "(missing)"}`);
+    lines.push(`  Canonical: ${meta.canonical ?? "(missing)"}`);
+    lines.push(
+      `  H1 headings: ${(headings.h1 ?? []).length}, words: ${content.wordCount}, ` +
+        `images without alt: ${images.withoutAlt.length}`,
+    );
+    for (const issue of issues.slice(0, MAX_ISSUES)) lines.push(`  - ${issue}`);
+    lines.push(...withheld(issues.length, MAX_ISSUES, { noun: "issues", hint: "seo_analyze_page lists them all." }));
+  } else {
+    lines.push(`On-page: ${couldNotRead(onPage.reason, "the home page")}`);
+  }
+
+  lines.push("");
+  if (robots.status === "fulfilled" && robots.value.success) {
+    const data = robots.value.data;
+    lines.push("robots.txt:");
+    if (!data.exists) {
+      lines.push("  None found, so nothing is disallowed.");
     } else {
-      // The site's sessions and its AI-referred ones from one reading, the same
-      // one ga4_ai_traffic makes, so the two Tools cannot disagree about a
-      // property. The total is GA4's own: `null` when it reported none, which
-      // is recorded as unmeasured rather than as a site with no visits.
-      const ai = await aiReferred(google, {
-        property,
-        dateRange: { startDate: `${days ?? 28}daysAgo`, endDate: "yesterday" },
-      });
-      const total = ai.siteSessions ?? undefined;
+      lines.push(`  Blocks the whole site: ${data.summary.blocksSiteWide ? "yes" : "no"}`);
+      lines.push(`  Googlebot allowed: ${data.summary.allowsGooglebot ? "yes" : "no"}`);
+      lines.push(`  Blocks AI crawlers: ${data.summary.blocksAiCrawlers ? "some or all" : "no"}`);
+      lines.push(`  Sitemaps declared: ${data.sitemaps.length}`);
+      for (const issue of data.issues.slice(0, 5)) lines.push(`  - ${issue.message}`);
+    }
+  } else {
+    const error = robots.status === "rejected" ? robots.reason : robots.value.success ? null : robots.value.error;
+    lines.push(`robots.txt: ${couldNotRead(error, "robots.txt")}`);
+  }
 
-      lines.push(`Property: ${property}`);
-      lines.push(
-        total === undefined
-          ? "Sessions: not measured — GA4 reported no total for this window"
-          : `Sessions: ${Math.round(total)}`,
-      );
-      lines.push(`From AI assistants: ${Math.round(ai.sessions)}`);
-      analyticsCaveats.push(...ai.caveats.map((caveat) => `GA4: ${caveat}`));
+  lines.push("");
+  if (security.status === "fulfilled" && security.value.success) {
+    const data = security.value.data;
+    lines.push(`Security headers: ${data.grade} (${data.score}/${data.maxScore})`);
+    readings.push({
+      metric: "security.score",
+      value: measured((data.score / data.maxScore) * 100),
+      grade: data.grade,
+    });
+  } else {
+    // The section ran and could not answer. `null`, not zero — a site that was
+    // briefly unreachable did not lose its headers.
+    lines.push("Security headers: could not be read on this run.");
+    readings.push({ metric: "security.score", value: null });
+  }
 
-      readings.push(
-        { metric: "ga4.sessions", value: measured(total) },
-        { metric: "ga4.aiSessions", value: measured(ai.sessions) },
-      );
-      rememberGoogleProperty(site.domain, { ga4PropertyId: property });
+  if (geo.status === "fulfilled" && geo.value.ok) {
+    const { score, grade, naPoints, unevaluatedPoints } = geo.value.reading;
+    lines.push(`GEO score: ${score}/100 (${grade}), a directional reading of signals, not of how any AI behaves`);
+    // ADR-0003: a score says what it was measured on.
+    lines.push(
+      ...renderCoverage(
+        { notApplicable: naPoints, notEvaluated: unevaluatedPoints },
+        { subject: "the home page" },
+      ).map((line) => `  ${line}`),
+    );
+    readings.push({ metric: "geo.score", value: measured(score), grade });
+  } else {
+    lines.push(
+      geo.status === "fulfilled" && !geo.value.ok
+        ? `GEO score: not scored, the page could not be read. ${geo.value.page.reason}`
+        : `GEO score: ${couldNotRead(geo.status === "rejected" ? geo.reason : null, "the GEO signals")}`,
+    );
+    readings.push({ metric: "geo.score", value: null });
+  }
+
+  if (eeat.status === "fulfilled") {
+    const data = eeat.value;
+    lines.push(
+      `E-E-A-T score: ${data.score}/${data.maxScore} (${Math.round(data.percentage)}%, ${data.grade}), ` +
+        "from on-page proxies only",
+    );
+    lines.push(...renderCoverage(data, { subject: "the home page" }).map((line) => `  ${line}`));
+    readings.push({ metric: "eeat.score", value: measured(data.percentage), grade: data.grade });
+  } else {
+    lines.push(`E-E-A-T score: ${couldNotRead(eeat.reason, "the E-E-A-T signals")}`);
+    readings.push({ metric: "eeat.score", value: null });
+  }
+
+  lines.push("");
+  lines.push("The detail behind each line: seo_analyze_page, seo_robots_validator,");
+  lines.push("seo_security_headers, seo_geo_score and seo_eeat_score on the same URL.");
+
+  return { lines, readings };
+}
+
+// ── The audit ───────────────────────────────────────────────────────────────
+
+export async function handler(
+  { domain, ga4PropertyId, days }: InferSchema<typeof schema>,
+  google: GoogleReader,
+) {
+  const status = persistenceStatus();
+  // Without a database the audit still runs; it is only not recorded. ADR-0007.
+  const site = status.available ? registerSite(domain) : null;
+  const siteDomain = site?.domain ?? normaliseDomain(domain);
+  const windowDays = days ?? STANDARD_WINDOW_DAYS;
+
+  const access = await googleAccess(google, siteDomain, site, ga4PropertyId);
+  const refresh = site ? startRefresh(site.id) : null;
+
+  try {
+    const coverage: Coverage[] = [];
+    const caveats: string[] = [];
+    const sections: Section[] = [];
+    const reads = "siteUrl" in access.searchConsole || "property" in access.analytics;
+    const resolved = reads ? resolveWindow({ days: windowDays }) : null;
+    // The dates alone: the notes are for the reader, not for Google's request body.
+    const window = resolved ? { startDate: resolved.startDate, endDate: resolved.endDate } : null;
+
+    if ("siteUrl" in access.searchConsole) {
+      coverage.push({ section: "Search Console", included: true, note: access.searchConsole.siteUrl });
+      if (window) sections.push(await searchConsoleSection(google, access.searchConsole.siteUrl, window, windowDays));
+    } else {
+      coverage.push({ section: "Search Console", included: false, note: access.searchConsole.reason });
     }
 
-    // ── Public surface ─────────────────────────────────────────────────────
-    lines.push("");
-    lines.push("=== PUBLIC SURFACE ===");
-    const security = await analyzeSecurityHeaders(`https://${site.domain}/`);
-    if (security.success) {
-      lines.push(`Security headers: ${security.data.grade} (${security.data.score}/${security.data.maxScore})`);
-      readings.push({
-        metric: "security.score",
-        value: measured((security.data.score / security.data.maxScore) * 100),
-        grade: security.data.grade,
-      });
+    if ("property" in access.analytics) {
+      coverage.push({ section: "Analytics", included: true, note: access.analytics.property });
+      if (window) {
+        sections.push(await analyticsSection(google, access.analytics.property, window, windowDays, caveats));
+      }
+      if (site) rememberGoogleProperty(site.domain, { ga4PropertyId: access.analytics.property });
     } else {
-      // The section ran and could not answer. `null`, not zero — a site that was
-      // briefly unreachable did not lose its headers.
-      lines.push("Security headers: could not be read on this run.");
-      readings.push({ metric: "security.score", value: null });
+      coverage.push({ section: "Analytics", included: false, note: access.analytics.reason });
     }
 
-    // ── History ────────────────────────────────────────────────────────────
-    const stored = recordReadings(site.id, refresh?.id ?? null, readings);
-    rollUpMonths(site.id);
+    sections.push(await publicSurfaceSection(`https://${siteDomain}/`));
+    coverage.push({ section: "Public surface", included: true, note: "needs no access" });
 
+    const full = coverage.every((entry) => entry.included);
+    const lines: string[] = ["=== SITE AUDIT ==="];
+    lines.push(`Site: ${siteDomain}`);
+    lines.push(
+      full
+        ? "Report: full — public surface, Search Console and Analytics."
+        : "Report: basic — the sections this server could read. A section left out is not a finding about the site.",
+    );
+    if (resolved) {
+      lines.push(`Window: ${resolved.startDate} to ${resolved.endDate} (${windowDays} days)`);
+      for (const note of resolved.notes) lines.push(`Note: ${note}`);
+    }
+
+    lines.push("");
+    lines.push("=== WHAT THIS REPORT COVERS ===");
+    for (const entry of coverage) {
+      lines.push(`${entry.included ? "Included" : "Not included"}: ${entry.section} — ${entry.note}`);
+    }
+
+    for (const section of sections) lines.push(...section.lines);
+    const readings = sections.flatMap((section) => section.readings);
+
+    // ── History ──────────────────────────────────────────────────────────
     lines.push("");
     lines.push("=== AGAINST LAST TIME ===");
-    const movements = readings
-      .map((reading) => movementOf(site.id, reading.metric))
-      .filter((movement): movement is NonNullable<typeof movement> => movement !== null)
-      .filter((movement) => movement.change !== null);
-
-    if (movements.length === 0) {
-      lines.push("Nothing to compare against yet: this is the first run that recorded these");
-      lines.push(`numbers. ${stored} reading(s) were stored, and the next run will show movement.`);
+    if (!site) {
+      lines.push(`Not recorded: ${status.reason ?? "persistence is unavailable"}. This run is not`);
+      lines.push("kept, so a later run cannot be compared with it.");
     } else {
-      for (const movement of movements) {
-        const direction = movement.improved ? "better" : movement.improved === false ? "worse" : "flat";
-        const sign = (movement.change ?? 0) >= 0 ? "+" : "";
-        lines.push(
-          `  ${movement.metric.label}: ${movement.latest} (${sign}${(movement.change ?? 0).toFixed(2)}, ${direction})`,
-        );
+      const stored = recordReadings(site.id, refresh?.id ?? null, readings);
+      rollUpMonths(site.id);
+
+      const movements = readings
+        .map((reading) => movementOf(site.id, reading.metric))
+        .filter((movement): movement is NonNullable<typeof movement> => movement !== null)
+        .filter((movement) => movement.change !== null);
+
+      if (movements.length === 0) {
+        lines.push("Nothing to compare against yet: no earlier run recorded these numbers over the");
+        lines.push(`same window. ${stored} reading(s) were stored, and the next run will show movement.`);
+      } else {
+        for (const movement of movements) {
+          const direction = movement.improved ? "better" : movement.improved === false ? "worse" : "flat";
+          const sign = (movement.change ?? 0) >= 0 ? "+" : "";
+          lines.push(
+            `  ${movement.metric.label}: ${movement.latest} (${sign}${(movement.change ?? 0).toFixed(2)}, ${direction})`,
+          );
+        }
+        lines.push("");
+        lines.push("seo_metric_trend shows the whole series for any of these.");
       }
-      lines.push("");
-      lines.push("seo_metric_trend shows the whole series for any of these.");
     }
 
-    lines.push(...basisSection({ read: [], caveats: analyticsCaveats }));
+    lines.push(...basisSection({ read: [], caveats }));
 
     const report = lines.join("\n");
     if (refresh) finishRefresh(refresh.id, report);

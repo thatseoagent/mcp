@@ -71,9 +71,8 @@ export const refreshable = {
     .boolean()
     .optional()
     .describe(
-      "Ignore any cached answer and read the site again. Use this after making a change " +
-        "you want to see reflected; otherwise leave it off, since a cached answer costs " +
-        "the site nothing.",
+      "Answers are cached, most for an hour. `true` skips the cache and fetches again: set it " +
+        "after changing the page, site or property and wanting to see the change. Default false.",
     ),
 };
 

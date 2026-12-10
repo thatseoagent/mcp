@@ -15,7 +15,7 @@ export const schema = {
     .positive()
     .optional()
     .describe(
-      "Window length in days, ending yesterday, when no startDate is given. Default 28. " +
+      "Window length in days, ending at `endDate`, when no startDate is given. Default 28. " +
         "Pass a large number (e.g. 1000) to see every annotation on the property.",
     ),
 };
@@ -27,7 +27,7 @@ export const metadata: ToolMetadata = {
     "property's annotations — the notes people (and Google) pin to dates: a redesign, " +
     "a migration, a tracking change — newest first, within a window. Use it to line a " +
     "change up with a traffic shift found by gsc_detect_anomalies or ga4_run_report " +
-    "before guessing at a cause. Needs the Google login; without it this Tool says so.",
+    "before guessing at a cause. Needs the Google login.",
   annotations: {
     title: "List Analytics annotations",
     readOnlyHint: true,

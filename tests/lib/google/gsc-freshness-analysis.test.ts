@@ -9,8 +9,10 @@ import {
 import {
   calendarMonths,
   hourlyWindow,
+  isIsoDate,
   pacificToday,
   resolveWindow,
+  retentionStart,
   shiftDate,
 } from "@/lib/google/gsc-dates";
 import { fetchRows, readAgain } from "@/lib/google/gsc-tool-shape";
@@ -67,6 +69,40 @@ describe("Pacific days", () => {
   it("leaves the finished-data window exactly as it was", () => {
     const now = new Date("2026-09-24T18:00:00Z");
     expect(resolveWindow({ fresh: false }, now)).toEqual(resolveWindow({}, now));
+  });
+
+  it("counts `days` back from an end date the caller gave, not from today", () => {
+    // The start was counted from today, so an end date months back gave a start
+    // after the end: an inverted window Google refuses.
+    const now = new Date("2026-09-24T18:00:00Z");
+    const window = resolveWindow({ endDate: "2026-03-31", days: 28 }, now);
+
+    expect(window).toEqual({ startDate: "2026-03-04", endDate: "2026-03-31", notes: [] });
+  });
+
+  it("keeps sixteen calendar months, not 480 days", () => {
+    // 480 days fell a week short and clamped away days Google still held.
+    const now = new Date("2026-12-10T12:00:00Z");
+    expect(retentionStart(now)).toBe("2025-08-10");
+    expect(resolveWindow({ startDate: "2025-08-11", endDate: "2025-09-01" }, now).startDate).toBe("2025-08-11");
+  });
+
+  it("refuses a window that ends before Google's retention, instead of inverting it", () => {
+    const now = new Date("2026-12-10T12:00:00Z");
+    expect(() => resolveWindow({ endDate: "2024-03-01" }, now)).toThrow(/older than Search Console keeps.*2025-08-10/);
+  });
+
+  it("refuses a start after the end", () => {
+    const now = new Date("2026-12-10T12:00:00Z");
+    expect(() => resolveWindow({ startDate: "2026-06-10", endDate: "2026-06-01" }, now)).toThrow(
+      "`startDate` 2026-06-10 is after `endDate` 2026-06-01.",
+    );
+  });
+
+  it("knows a real date from a date-shaped string", () => {
+    expect(isIsoDate("2026-02-28")).toBe(true);
+    expect(isIsoDate("2026-02-30")).toBe(false);
+    expect(isIsoDate("2026-1-5")).toBe(false);
   });
 });
 

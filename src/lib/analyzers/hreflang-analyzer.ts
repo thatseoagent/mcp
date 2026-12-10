@@ -139,14 +139,22 @@ async function validateDocument(
   // Extract hreflang tags from different sources
   const htmlTags = extractHreflangFromHtml($, effectiveUrl);
   const httpHeaderTags = extractHreflangFromHeaders(linkHeader, effectiveUrl);
-  const sitemapTags = sitemapUrl
+  const sitemap = sitemapUrl
     ? await extractHreflangFromSitemap(sitemapUrl, effectiveUrl)
-    : [];
+    : { tags: [] };
+  const sitemapTags = sitemap.tags;
 
   const allTags = [...htmlTags, ...httpHeaderTags, ...sitemapTags];
 
   // Perform validations
   const issues: HreflangIssue[] = [];
+  if (sitemap.unread) {
+    issues.push({
+      type: "info",
+      category: "configuration",
+      message: `The sitemap ${sitemapUrl} was not checked: ${sitemap.unread}. Its hreflang annotations are not part of this report.`,
+    });
+  }
 
   // 1. Validate language codes
   validateLanguageCodes(allTags, issues);
@@ -281,64 +289,54 @@ function extractHreflangFromHeaders(
 
 /**
  * Extract hreflang tags from sitemap.
+ *
+ * `unread` says why the sitemap's annotations were not checked, when they were
+ * not. Every failure used to be swallowed into an empty list, so a sitemap that
+ * 404ed, was an index, or did not list the page read as "no sitemap hreflang",
+ * which the report then compared against the HTML as if it were a finding.
  */
 async function extractHreflangFromSitemap(
   sitemapUrl: string,
   targetUrl: string
-): Promise<HreflangTag[]> {
+): Promise<{ tags: HreflangTag[]; unread?: string }> {
   const tags: HreflangTag[] = [];
 
+  let parsed: { urlset?: { url?: unknown }; sitemapindex?: unknown };
   try {
     const response = await fetchWithTimeout(sitemapUrl);
-    const xml = await response.text();
-
-    // Parse sitemap XML
-    const parser = new XMLParser({
-      ignoreAttributes: false,
-      attributeNamePrefix: "@_",
-    });
-
-    const parsed = parser.parse(xml);
-
-    // Navigate to urlset
-    if (!parsed.urlset?.url) {
-      return tags;
-    }
-
-    // Get URLs array
-    const urls = Array.isArray(parsed.urlset.url)
-      ? parsed.urlset.url
-      : [parsed.urlset.url];
-
-    // Find target URL entry
-    for (const urlEntry of urls) {
-      if (urlEntry.loc === targetUrl) {
-        // Check for xhtml:link elements (hreflang annotations in sitemaps)
-        const links = urlEntry["xhtml:link"];
-        if (!links) continue;
-
-        const linksArray = Array.isArray(links) ? links : [links];
-
-        for (const link of linksArray) {
-          const hreflang = link["@_hreflang"];
-          const href = link["@_href"];
-
-          if (hreflang && href) {
-            tags.push({
-              lang: hreflang,
-              href,
-              source: "sitemap",
-            });
-          }
-        }
-        break;
-      }
-    }
-  } catch {
-    // Sitemap parsing failed - not critical, just skip
+    parsed = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_" }).parse(await response.text());
+  } catch (error) {
+    return { tags, unread: `it could not be read (${error instanceof Error ? error.message : String(error)})` };
   }
 
-  return tags;
+  if (parsed.sitemapindex) {
+    return { tags, unread: "it is a sitemap index; pass the child sitemap that lists this page instead" };
+  }
+  if (!parsed.urlset?.url) {
+    return { tags, unread: "it lists no URLs" };
+  }
+
+  const urls = (Array.isArray(parsed.urlset.url) ? parsed.urlset.url : [parsed.urlset.url]) as Array<
+    Record<string, unknown>
+  >;
+
+  // By key, not by string: the sitemap's `https://Example.com/a` and the page's
+  // `https://example.com/a` are one page.
+  const target = urlKey(targetUrl);
+  const entry = urls.find((urlEntry) => typeof urlEntry.loc === "string" && urlKey(urlEntry.loc) === target);
+  if (!entry) return { tags, unread: "it does not list this page" };
+
+  // `xhtml:link` elements are the sitemap's hreflang annotations.
+  const links = entry["xhtml:link"];
+  for (const link of (Array.isArray(links) ? links : links ? [links] : []) as Array<Record<string, unknown>>) {
+    const hreflang = link["@_hreflang"];
+    const href = link["@_href"];
+    if (typeof hreflang === "string" && typeof href === "string") {
+      tags.push({ lang: hreflang, href, source: "sitemap" });
+    }
+  }
+
+  return { tags };
 }
 
 /**

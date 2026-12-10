@@ -51,7 +51,7 @@ export const metadata: ToolMetadata = {
     "fetches both, and sets the Content Signals and GEO signals side by side — stated figures, " +
     "question headings, summary blocks, lists, definitions, structured data, dates, word count. " +
     "A directional comparison over a small sample, not a measurement of what AI systems prefer. " +
-    "Needs the Google login; without it this Tool says so.",
+    "Needs the Google login.",
   annotations: {
     title: "Compare AI landing pages with organic-only pages",
     readOnlyHint: true,
@@ -181,7 +181,7 @@ export async function handler(
     organicLandings(google, window, { limit: ORGANIC_ROW_LIMIT }),
   ]);
 
-  const aiLandings = ai.landings ?? { pages: [], unattributed: 0 };
+  const aiLandings = ai.landings ?? { pages: [], unattributed: 0, complete: true };
   const aiByPage = landingPages(aiLandings.pages, origin);
   const aiUnattributed = aiLandings.unattributed;
   const organicByPage = landingPages(
@@ -273,7 +273,10 @@ export async function handler(
   } else {
     lines.push(
       `Comparison: the ${comparisonPicked.length} pages with the most Google organic sessions ` +
-        "and no AI-referred session in the window.",
+        (aiLandings.complete
+          ? "and no AI-referred session in the window."
+          : "and no AI-referred session among the rows GA4 returned. The read was cut short, so " +
+            "some of them may have had one; treat this group as a rougher contrast."),
     );
     lines.push(
       ...capped(

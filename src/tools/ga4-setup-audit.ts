@@ -65,8 +65,7 @@ export const metadata: ToolMetadata = {
     "they are counted, attribution, Google Signals, reporting identity, channel groups, and " +
     "whether Google Ads and BigQuery are linked — and states each setting with why it " +
     "matters for SEO analysis. No score. Several settings come from Google's v1alpha Admin " +
-    "API; a section that cannot be read is reported as not checked. Needs the Google login; " +
-    "without it this Tool says so.",
+    "API; a section that cannot be read is reported as not checked. Needs the Google login.",
   annotations: {
     title: "Audit an Analytics property's setup",
     readOnlyHint: true,

@@ -18,10 +18,9 @@ export const metadata: ToolMetadata = {
   name: "gsc_sites_health_check",
   description:
     "Check every Search Console property this account holds at once: which can " +
-    "actually return data, which are verified but silent, and what each one's clicks " +
-    "and impressions were over the window. Use this to find out which properties are " +
-    "worth looking at before running the per-site Tools. Needs the Google login; " +
-    "without it this Tool says so.",
+    "actually return data, which are verified but silent, and what each one's web-search " +
+    "clicks and impressions were over the window. Use this to find out which properties are " +
+    "worth looking at before running the per-site Tools. Needs the Google login.",
   annotations: {
     title: "Check every Search Console property",
     readOnlyHint: true,
@@ -159,6 +158,8 @@ export async function handler({ days }: InferSchema<typeof schema>, google: Goog
   if (active.length > 0) {
     lines.push("");
     lines.push(`=== WITH DATA (${active.length}) ===`);
+    // Google's default search type, so Discover, News, image and video are not in these.
+    lines.push("Web search only: Discover, News, image and video results are not counted here.");
     // Busiest first: a consultancy account holding thirty properties wants the
     // ones worth opening at the top.
     for (const result of [...active].sort((a, b) => b.clicks - a.clicks)) {

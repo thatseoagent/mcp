@@ -50,7 +50,7 @@ export const metadata: ToolMetadata = {
     "rich results Google's URL Inspection detected on its last crawl: markup declared with no " +
     "rich result detected, rich results Google detected with issues, and rich results Google " +
     "still reports that the live page no longer declares. Spends one URL Inspection per page. " +
-    "Needs the Google login; without it this Tool says so.",
+    "Needs the Google login.",
   annotations: {
     title: "Compare declared schema with detected rich results",
     readOnlyHint: true,

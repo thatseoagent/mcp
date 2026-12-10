@@ -133,6 +133,14 @@ export const siteMetricHistory = sqliteTable(
     value: real("value"),
     /** Only the scored sections carry a letter. */
     grade: text("grade"),
+    /**
+     * How many days a windowed reading (Search Console, Analytics) covers.
+     * `null` for a point-in-time score, and for rows written before this column.
+     *
+     * Two readings are only compared when this matches: 7 days of clicks set
+     * against 28 is a collapse that never happened.
+     */
+    windowDays: integer("window_days"),
   },
   (t) => [
     // The trend query: one metric for one Site over time.

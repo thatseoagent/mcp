@@ -3,19 +3,14 @@ import { type ToolMetadata, type InferSchema } from "xmcp";
 import { defineGoogleTool } from "@/lib/define-tool";
 import { refreshable } from "@/lib/with-cache";
 import { toolText } from "@/lib/tool-result";
-import { fetchRows } from "@/lib/google/gsc-tool-shape";
+import { fetchRows, gscSiteUrlSchema } from "@/lib/google/gsc-tool-shape";
 import { HOURLY_RETENTION_DAYS, hourlyWindow } from "@/lib/google/gsc-dates";
 import { hourlyReadings, type HourReading } from "@/lib/google/gsc-analysis";
 import type { GoogleReader } from "@/lib/google/reader";
 
 export const schema = {
   ...refreshable,
-  siteUrl: z
-    .string()
-    .describe(
-      "The Search Console property, or just the domain. `example.com`, " +
-        "`sc-domain:example.com` and `https://example.com/` are all accepted.",
-    ),
+  ...gscSiteUrlSchema,
   days: z
     .number()
     .int()
@@ -46,8 +41,7 @@ export const metadata: ToolMetadata = {
     "Clicks and impressions hour by hour over the last few days, in Pacific Time, for the " +
     "whole property or one page or query — the read for \"did the deploy or the publish at " +
     "14:00 change anything today?\". Each hour is compared with the same hour on the previous " +
-    "days, and hours Google is still collecting are marked. Needs the Google login; without " +
-    "it this Tool says so.",
+    "days, and hours Google is still collecting are marked. Needs the Google login.",
   annotations: {
     title: "Read Search Console hour by hour",
     readOnlyHint: true,

@@ -200,7 +200,7 @@ describe("wayback_history across a prefix", () => {
       expect(asked.searchParams.get("limit")).toBe("1000");
     }
     expect(cdx[0]?.searchParams.getAll("filter")).toEqual(["statuscode:200", "mimetype:text/html"]);
-    expect(cdx[1]?.searchParams.getAll("filter")).toEqual(["statuscode:40[40]"]);
+    expect(cdx[1]?.searchParams.getAll("filter")).toEqual(["statuscode:(404|410)"]);
   });
 
   it("finds the page the archive saw die, checks it first, and reports it lost", async () => {

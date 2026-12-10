@@ -151,4 +151,17 @@ describe("reading a second window", () => {
     expect(asked[1].siteUrl).toBe(asked[0].siteUrl);
     expect(asked[1].siteUrl).toBe(fetched.property);
   });
+
+  it("refuses a comparison window Google no longer holds, rather than reading it short", async () => {
+    // A preceding window past sixteen months came back missing its oldest days,
+    // so trends called every query from them new and lost-queries found none lost.
+    const { reader, asked } = recordingReader([row(1)]);
+    const fetched = await fetchRows(reader, ARGS, { dimensions: ["query"], title: "T" });
+    const now = new Date("2027-11-20T12:00:00Z");
+
+    await expect(readPrecedingWindow(reader, fetched, {}, now)).rejects.toThrow(
+      /would start 2026-07-04, and Google keeps Search Analytics only back to 2026-07-20\. Use a window of at most 20 days ending 2026-08-28/,
+    );
+    expect(asked).toHaveLength(1);
+  });
 });

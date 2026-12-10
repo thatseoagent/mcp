@@ -10,7 +10,7 @@ import { toolText } from "@/lib/tool-result";
 
 export const schema = {
   ...refreshable,
-  url: z.string().url().describe("The URL to audit for security headers"),
+  url: z.url().describe("Any full URL on the site, e.g. https://example.com. The headers of its response are read."),
 };
 
 export const metadata: ToolMetadata = {

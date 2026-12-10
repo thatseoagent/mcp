@@ -31,7 +31,7 @@ import { z } from "zod";
 import { refreshable } from "@/lib/with-cache";
 import { InvalidInputError } from "@/lib/invalid-input-error";
 import { findSite, type Site } from "@/lib/sites";
-import { shiftDate } from "./gsc-dates";
+import { isIsoDate, shiftDate } from "./gsc-dates";
 
 /**
  * The date range every GA4 Tool defaults to, in GA4's own relative form.
@@ -77,18 +77,54 @@ export const ga4PropertySchema = {
     ),
 };
 
+/**
+ * A GA4 date: what the Data API takes, checked here so a malformed one is
+ * refused with its name rather than returned by Google as an anonymous 400.
+ */
+const ga4Date = () =>
+  z
+    .string()
+    .regex(/^(\d{4}-\d{2}-\d{2}|today|yesterday|\d+daysAgo)$/, "must be YYYY-MM-DD, today, yesterday or NdaysAgo")
+    .refine((value) => !/^\d{4}/.test(value) || isIsoDate(value), "must be a real calendar date");
+
 /** The arguments every windowed GA4 Tool takes. */
 export const ga4WindowSchema = {
   ...ga4PropertySchema,
-  startDate: z
-    .string()
+  startDate: ga4Date()
     .optional()
-    .describe(`YYYY-MM-DD or a GA4 relative date like '28daysAgo'. Default ${DEFAULT_START}.`),
-  endDate: z
-    .string()
+    .describe("First day: YYYY-MM-DD, 'today', 'yesterday' or 'NdaysAgo'. Default: 28 days ending at `endDate`."),
+  endDate: ga4Date()
     .optional()
-    .describe(`YYYY-MM-DD or 'yesterday'/'today'. Default ${DEFAULT_END}.`),
+    .describe(`Last day, in the same forms as \`startDate\`. Default ${DEFAULT_END}.`),
 };
+
+/** How many days back a relative GA4 date is: `today` 0, `yesterday` 1, `7daysAgo` 7. `null` for a calendar date. */
+function daysBack(value: string): number | null {
+  if (value === "today") return 0;
+  if (value === "yesterday") return 1;
+  const relative = /^(\d+)daysAgo$/.exec(value);
+  return relative ? Number(relative[1]) : null;
+}
+
+/**
+ * The first day of a window `span` days long that ends at `endDate`, in the
+ * same form as `endDate`: relative stays relative, so GA4 still resolves it in
+ * the property's time zone.
+ */
+function startFor(endDate: string, span: number): string {
+  const back = daysBack(endDate);
+  return back === null ? shiftDate(endDate, -(span - 1)) : `${back + span - 1}daysAgo`;
+}
+
+/**
+ * Refuses a start after its end, where that can be told without the property's
+ * time zone: both calendar dates, or both relative. GA4 rejects the rest itself.
+ */
+function checkOrder(startDate: string, endDate: string): void {
+  const [start, end] = [daysBack(startDate), daysBack(endDate)];
+  const inverted = start === null && end === null ? startDate > endDate : start !== null && end !== null && start < end;
+  if (inverted) throw new InvalidInputError(`\`startDate\` ${startDate} is after \`endDate\` ${endDate}.`);
+}
 
 export interface Ga4WindowArgs {
   propertyId: string;
@@ -192,8 +228,11 @@ export interface Ga4Window {
  */
 export function ga4Window(args: Ga4WindowArgs, options: { title: string }): Ga4Window {
   const property = resolveGa4Property(args.propertyId);
-  const startDate = args.startDate ?? `${args.days ?? DEFAULT_DAYS}daysAgo`;
   const endDate = args.endDate ?? DEFAULT_END;
+  // Counted back from the end the window actually has. It was `28daysAgo`
+  // whatever the end, so an `endDate` months back gave a start after its end.
+  const startDate = args.startDate ?? startFor(endDate, Math.max(1, args.days ?? DEFAULT_DAYS));
+  checkOrder(startDate, endDate);
 
   const header = [`=== ${options.title} ===`];
   header.push(`Property: ${property}`);

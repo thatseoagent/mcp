@@ -30,7 +30,7 @@ export const metadata: ToolMetadata = {
     "How much traffic arrives from AI assistants — ChatGPT, Perplexity, Claude, " +
     "Gemini, Copilot and the rest — which sources send it, which pages they land on, " +
     "and whether it is growing. No other Tool here answers this. Needs the Google " +
-    "login; without it this Tool says so.",
+    "login.",
   annotations: {
     title: "Read AI assistant traffic",
     readOnlyHint: true,

@@ -18,16 +18,14 @@ import { toolText } from "@/lib/tool-result";
 
 export const schema = {
   ...refreshable,
-  url: z.string().describe("Homepage URL (e.g. https://example.com)"),
+  url: z.string().describe("The site, as its homepage URL or bare domain: https://example.com or example.com. Its /llms.txt is read."),
   generate: z
     .boolean()
     .optional()
     .describe(
-      "Set to true to generate a ready-to-use llms.txt based on real site data " +
-        "(reads the homepage title and description and the sitemap). " +
-        "Automatically triggered when the file is missing or scores below 40% of the points that could be asked of it " +
-        "— the maximum is not always 100, because a check that could not run leaves both sides of the score. " +
-        "Pass generate=true when the file exists but you want a fresh improved template.",
+      "`true`: also write a ready-to-use llms.txt from the homepage's title and description " +
+        "and the sitemap. Happens on its own when the file is missing or scores under 40%; " +
+        "set it to get one for a file that scores better. Default false.",
     ),
 };
 
@@ -85,13 +83,15 @@ export default defineCachedTool(
 
     // A bare hostname is accepted on purpose — `example.com` is how anyone talks
     // about a site — which is why the schema says `z.string()` where every
-    // sibling Tool says `.url()`. The scheme is supplied here, and what cannot be
+    // sibling Tool says `z.url()`. The scheme is supplied here, and what cannot be
     // read as a URL even then is thrown rather than rendered: `tool-failure.ts`
     // asks that every failure path route through the one seam, and a handler
     // that builds its own error result has quietly opted out of it.
     let origin: string;
     try {
-      origin = new URL(url.startsWith("http") ? url : `https://${url}`).origin;
+      // A scheme, not a prefix: `httpbin.org` starts with "http" and was read as
+      // a URL with no scheme at all.
+      origin = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`).origin;
     } catch {
       throw new InvalidInputError("Invalid URL format");
     }

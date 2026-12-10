@@ -13,6 +13,7 @@ import {
   type JoinedPage,
 } from "../lib/google/page-join";
 import type { GoogleReader } from "../lib/google/reader";
+import { percentOf } from "../lib/google/gsc-analysis";
 import { capped } from "../lib/render-list";
 import { basisSection } from "../lib/render-basis";
 
@@ -68,10 +69,6 @@ const FAILURE_CONTEXT = "join this site's Search Console pages to its GA4 landin
 const GA4_ROW_LIMIT = 25_000;
 
 const MAX_LISTED = 15;
-
-function percent(part: number, whole: number): string {
-  return whole > 0 ? `${((part / whole) * 100).toFixed(1)}%` : "n/a";
-}
 
 function pageLine(page: JoinedPage): string {
   return (
@@ -134,7 +131,7 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
   const coverage: string[] = [];
   coverage.push(
     `Search Console clicks on pages GA4 also saw: ${Math.round(join.joinedClicks)} of ` +
-      `${Math.round(join.totalClicks)} (${percent(join.joinedClicks, join.totalClicks)})`,
+      `${Math.round(join.totalClicks)} (${percentOf(join.joinedClicks, join.totalClicks)})`,
   );
   coverage.push(`Pages joined: ${join.joined.length}`);
   coverage.push(

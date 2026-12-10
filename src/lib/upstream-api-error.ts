@@ -36,6 +36,7 @@
  * dropped and the status sentence stands, which is the same message as before.
  */
 import { logError } from "./log";
+import { isRecord } from "./type-guards";
 
 /**
  * A refusal Google explained, reduced to the tokens a fixed sentence needs.
@@ -71,12 +72,12 @@ export function readGoogleRefusal(body: string): GoogleRefusal | null {
   } catch {
     return null;
   }
-  const error = isObject(parsed) && isObject(parsed.error) ? parsed.error : null;
+  const error = isRecord(parsed) && isRecord(parsed.error) ? parsed.error : null;
   const details = error && Array.isArray(error.details) ? error.details : [];
 
   for (const detail of details) {
-    if (!isObject(detail) || typeof detail.reason !== "string") continue;
-    const metadata = isObject(detail.metadata) ? detail.metadata : {};
+    if (!isRecord(detail) || typeof detail.reason !== "string") continue;
+    const metadata = isRecord(detail.metadata) ? detail.metadata : {};
     const api = typeof metadata.service === "string" && API_HOST.test(metadata.service)
       ? metadata.service
       : null;
@@ -95,10 +96,6 @@ export function readGoogleRefusal(body: string): GoogleRefusal | null {
     }
   }
   return null;
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** The fix, as a fixed sentence around the two validated tokens. */

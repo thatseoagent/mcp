@@ -85,8 +85,3 @@ export function classifyAiReferrer(source: string, medium: string): AiReferrerVe
     ? "host-list"
     : null;
 }
-
-/** Did this visit come from an AI engine? See {@link classifyAiReferrer}. */
-export function isAiReferrer(source: string, medium: string): boolean {
-  return classifyAiReferrer(source, medium) !== null;
-}

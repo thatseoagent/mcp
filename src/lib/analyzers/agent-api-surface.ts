@@ -49,7 +49,7 @@ import {
   type Landing,
   type Probe,
 } from "./agent-probe";
-import { failure, success, type Result } from "../type-guards";
+import { failure, isRecord, success, type Result } from "../type-guards";
 
 /**
  * Where a spec conventionally lives, in the order an agent would try.
@@ -163,10 +163,6 @@ type Spec = {
 
 /** A spec we found and could not read, kept apart from a spec we never found. */
 type Unparsed = { url: string; reason: string };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /** An OpenAPI or Swagger document, by the key that declares which it is. */
 function looksLikeSpec(doc: unknown): doc is Record<string, unknown> {

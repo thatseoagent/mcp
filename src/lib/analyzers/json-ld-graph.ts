@@ -20,6 +20,7 @@
  * Nested nodes count too: a `BlogPosting` with an inline `author` Person is
  * declaring both, and a check for Person schema should find it.
  */
+import { isRecord } from "../type-guards";
 
 const NODE_KEYS_TO_WALK = new Set([
   "@graph",
@@ -39,10 +40,6 @@ const NODE_KEYS_TO_WALK = new Set([
   "aggregateRating",
   "breadcrumb",
 ]);
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
 
 /**
  * The keys a node can carry without saying anything about the thing itself.

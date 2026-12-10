@@ -88,7 +88,7 @@ export const UNDATED: ContentAge = {
 };
 
 /** A parsed date, or `null` for anything `Date` could not make sense of. */
-function parseDate(value: unknown): number | null {
+export function parseDate(value: unknown): number | null {
   if (typeof value !== "string" || !value.trim()) return null;
   const ms = Date.parse(value);
   return Number.isNaN(ms) ? null : ms;

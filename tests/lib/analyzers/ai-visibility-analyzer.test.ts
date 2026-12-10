@@ -105,7 +105,6 @@ describe("toGrade", () => {
 
 describe("scoreL4", () => {
   const allowedAccess = { blocked: [], status: "ok" as const };
-  const _blockedAccess = { blocked: ["GPTBot"], status: "blocked" as const };
 
   it("returns score > 0 with allBotsAllowed and fresh content", () => {
     // Minimal valid HTML with some content to trigger at least one check

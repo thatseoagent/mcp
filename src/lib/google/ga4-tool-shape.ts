@@ -31,6 +31,7 @@ import { z } from "zod";
 import { refreshable } from "../with-cache";
 import { InvalidInputError } from "../invalid-input-error";
 import { findSite, type Site } from "../sites";
+import { shiftDate } from "./gsc-dates";
 
 /**
  * The date range every GA4 Tool defaults to, in GA4's own relative form.
@@ -287,10 +288,4 @@ function todayIn(timeZone: string | undefined, now: Date): Ga4ResolvedDate {
     }
   }
   return { date: now.toISOString().slice(0, 10), timeZone: "UTC" };
-}
-
-/** Calendar arithmetic on a `YYYY-MM-DD`, in UTC so no daylight-saving day is 23 hours. */
-function shiftDate(date: string, days: number): string {
-  const [year, month, day] = date.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 }

@@ -37,7 +37,7 @@ import { AGENT_HTTP_FACT, AGENT_HTTP_THRESHOLD, type CheckSource } from "./check
 import { tally, type Scorable } from "./scored-checks";
 import { validateUrl } from "../http-client";
 import { couldNotRun, curl, disallowed, land, probe, type Landing, type Probe } from "./agent-probe";
-import { failure, success, type Result } from "../type-guards";
+import { failure, isRecord, success, type Result } from "../type-guards";
 
 /**
  * The most this whole tier can add.
@@ -113,10 +113,6 @@ export interface AgentDiscoveryResult {
 }
 
 // ── Reading documents ─────────────────────────────────────────────────────────
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 type Base = { name: string; points: number; request: string; source: CheckSource };
 

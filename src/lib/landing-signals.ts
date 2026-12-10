@@ -35,6 +35,7 @@ import {
   listicleShape,
   statesAStatistic,
 } from "./analyzers/content-signals";
+import { parseDate } from "./analyzers/content-age";
 import { flattenJsonLd } from "./analyzers/json-ld-graph";
 import { countWords } from "./text-analyzer";
 
@@ -103,12 +104,6 @@ export interface LandingSignals {
   wordCount: number;
   /** Days since the most recent date the page states, or `null`. */
   ageDays: number | null;
-}
-
-function parseDate(value: unknown): number | null {
-  if (typeof value !== "string" || !value.trim()) return null;
-  const ms = Date.parse(value);
-  return Number.isNaN(ms) ? null : ms;
 }
 
 /**

@@ -8,6 +8,7 @@ import { requireWebsiteProperty, resolvePropertyForUrl, resolveSiteUrl } from "@
 import { inspectUrlOnce } from "@/lib/google/inspection-cache";
 import { canonicalDisagrees, oneLine, summarise } from "@/lib/google/inspection-report";
 import { UpstreamApiError } from "@/lib/upstream-api-error";
+import { InvalidInputError } from "@/lib/invalid-input-error";
 import type { GoogleReader } from "@/lib/google/reader";
 
 /**
@@ -96,7 +97,7 @@ async function inspectAll(
           // Our own sentence where we have one; anything else is summarised
           // rather than forwarded, per `tool-failure.ts`.
           reason:
-            error instanceof UpstreamApiError
+            error instanceof UpstreamApiError || error instanceof InvalidInputError
               ? error.message
               : "the inspection did not complete (its cause has been logged)",
         });

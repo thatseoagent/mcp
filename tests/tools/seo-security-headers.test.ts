@@ -49,6 +49,44 @@ describe("seo_security_headers", () => {
     expect(text).toContain("Strict-Transport-Security: ✓ Present");
   });
 
+  it("does not charge a site for the deprecated X-XSS-Protection it leaves out", async () => {
+    serve({
+      "example.com/robots.txt": { status: 404, body: "" },
+      "https://example.com/": { headers: ALL_HEADERS, body: "" },
+    });
+
+    const text = textOf(await seoSecurityHeaders({ url: "https://example.com/" }));
+
+    expect(text).toContain("X-XSS-Protection: – n/a");
+    expect(text).not.toMatch(/X-XSS-Protection: ✗/);
+  });
+
+  it("names the Permissions-Policy features it would have restricted", async () => {
+    serve({
+      "example.com/robots.txt": { status: 404, body: "" },
+      "https://example.com/": { headers: ALL_HEADERS, body: "" },
+    });
+
+    const text = textOf(await seoSecurityHeaders({ url: "https://example.com/" }));
+
+    expect(text).toContain("Restrict microphone=(), payment=() in Permissions-Policy");
+  });
+
+  it("names only the unsafe CSP source the policy actually allows", async () => {
+    serve({
+      "example.com/robots.txt": { status: 404, body: "" },
+      "https://example.com/": {
+        headers: { ...ALL_HEADERS, "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'" },
+        body: "",
+      },
+    });
+
+    const text = textOf(await seoSecurityHeaders({ url: "https://example.com/" }));
+
+    expect(text).toContain("Remove 'unsafe-inline' from CSP");
+    expect(text).not.toContain("'unsafe-eval'");
+  });
+
   it("never charges an http:// site for the HSTS header it may not send", async () => {
     // RFC 6797 §7.2 forbids sending HSTS over plain http and §8.1 requires
     // browsers to ignore it. Scoring it as missing invented a defect and then

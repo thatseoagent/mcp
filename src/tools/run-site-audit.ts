@@ -102,6 +102,11 @@ interface Section {
   readings: Reading[];
 }
 
+/** A reading's moment to the minute, in UTC so it reads the same in any client. */
+function whenOf(at: Date | null): string {
+  return at ? `${at.toISOString().slice(0, 16).replace("T", " ")} UTC` : "an earlier run";
+}
+
 /** One failed part of a section, said the way the failure seam would say it. */
 function couldNotRead(error: unknown, what: string): string {
   return `could not be read on this run. ${describeToolFailure(error, `read ${what}`)}`;
@@ -442,10 +447,14 @@ export async function handler(
       const stored = recordReadings(site.id, refresh?.id ?? null, readings);
       rollUpMonths(site.id);
 
-      const movements = readings
+      // Only what this run answered: a metric it could not read would otherwise
+      // show the movement between two older runs as if it were this one's.
+      const all = readings
+        .filter((reading) => reading.value !== null)
         .map((reading) => movementOf(site.id, reading.metric))
-        .filter((movement): movement is NonNullable<typeof movement> => movement !== null)
-        .filter((movement) => movement.change !== null);
+        .filter((movement): movement is NonNullable<typeof movement> => movement !== null);
+      const movements = all.filter((movement) => movement.change !== null);
+      const firsts = all.filter((movement) => movement.change === null);
 
       if (movements.length === 0) {
         lines.push("Nothing to compare against yet: no earlier run recorded these numbers over the");
@@ -454,8 +463,16 @@ export async function handler(
         for (const movement of movements) {
           const direction = movement.improved ? "better" : movement.improved === false ? "worse" : "flat";
           const sign = (movement.change ?? 0) >= 0 ? "+" : "";
+          // The value and the moment compared with, so a "flat" can be checked
+          // against the run it came from.
           lines.push(
-            `  ${movement.metric.label}: ${movement.latest} (${sign}${(movement.change ?? 0).toFixed(2)}, ${direction})`,
+            `  ${movement.metric.label}: ${movement.latest} (${sign}${(movement.change ?? 0).toFixed(2)} ` +
+              `vs ${movement.previous} on ${whenOf(movement.previousAt)}, ${direction})`,
+          );
+        }
+        if (firsts.length > 0) {
+          lines.push(
+            `  First reading over this window, nothing to compare yet: ${firsts.map((movement) => movement.metric.label).join(", ")}`,
           );
         }
         lines.push("");

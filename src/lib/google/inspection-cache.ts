@@ -28,6 +28,8 @@
  * opposite of what an Operator debugging indexing wants.
  */
 import { createSingleFlightCache } from "@/lib/single-flight";
+import { InvalidInputError } from "@/lib/invalid-input-error";
+import { inProperty, propertyDomain } from "@/lib/url-match";
 import type { SearchConsoleReader, UrlInspection } from "./reader";
 
 /** How long one URL's verdict is reused. See the module header for why an hour. */
@@ -55,5 +57,38 @@ export function inspectUrlOnce(
   siteUrl: string,
   url: string,
 ): Promise<UrlInspection> {
+  // Google refuses a URL outside the property with a 403 that reads "You do not
+  // own this site", which sends an Operator who does own it off to re-run the
+  // login. Asked here instead, it costs no inspection and says what is wrong.
+  if (!inProperty(url, siteUrl)) return Promise.reject(outsideProperty(url, siteUrl));
   return inspections.run(`${siteUrl} ${url}`, () => reader.inspectUrl(siteUrl, url));
+}
+
+/**
+ * The sentence for a URL its property does not cover.
+ *
+ * The usual case is `https://example.com/` under `https://www.example.com/`: the
+ * same site, spelt the way the prefix does not. That spelling is offered, since
+ * it is almost always the URL Google indexes.
+ */
+function outsideProperty(url: string, siteUrl: string): InvalidInputError {
+  let suggestion = "";
+  if (propertyDomain(siteUrl) === null) {
+    try {
+      const page = new URL(url);
+      const prefix = new URL(siteUrl);
+      const bare = (host: string) => host.toLowerCase().replace(/^www\./, "");
+      if (bare(page.hostname) === bare(prefix.hostname)) {
+        suggestion = ` Inspect ${prefix.origin}${page.pathname}${page.search} instead, the spelling this property covers.`;
+      }
+    } catch {
+      // No suggestion for a property that is not a URL; the sentence stands alone.
+    }
+  }
+
+  return new InvalidInputError(
+    `${url} is not inside the property ${siteUrl}, so Google cannot inspect it there. ` +
+      "A URL-Prefix Property covers only URLs that start with it, scheme and www included; a " +
+      `Domain Property (sc-domain:) covers every host of the domain.${suggestion}`,
+  );
 }

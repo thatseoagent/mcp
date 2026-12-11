@@ -476,6 +476,35 @@ describe("the expand-your-page action is reachable again (#341)", () => {
   });
 });
 
+describe("an action is owed only by a check that ran and failed", () => {
+  const BOTS_OK = { blocked: [], status: "ok" as const, allBotsAllowed: true };
+  const actionsFor = (vertical: "generic" | "saas") => {
+    const html = "<html><body><p>no links at all</p></body></html>";
+    const l1 = scoreL1([], html, { found: false }, { found: false }, vertical, false);
+    const l4 = scoreL4(page(html), BOTS_OK, "unknown", "article");
+    return buildTopActions(
+      { checks: l1.checks },
+      { checks: l4.checks, wordCount: l4.wordCount },
+      analyzeL2(page(html), [], { answer: "absent" }),
+      vertical,
+    ).join("\n");
+  };
+
+  it("does not turn a directory check that could not run into 'get listed'", () => {
+    // It was the report's first action beside a check that said it could not tell.
+    expect(actionsFor("saas")).not.toMatch(/Get listed on/);
+  });
+
+  it("does not ask an unclassified site, a personal blog among them, for a newsroom", () => {
+    const noPress = { signals: [{ name: "Press/newsroom page exists", found: false }] };
+    const only = (vertical: "generic" | "saas") =>
+      buildTopActions({ checks: [] }, { checks: [], wordCount: 1000 }, noPress, vertical).join("\n");
+
+    expect(only("generic")).not.toMatch(/\/press/);
+    expect(only("saas")).toMatch(/\/press/);
+  });
+});
+
 describe("a page is not marked down for the language it is written in (#342)", () => {
   const BOTS_OK = { blocked: [], status: "ok" as const, allBotsAllowed: true };
   const l4Of = (html: string) => scoreL4(page(html), BOTS_OK, "unknown", "article");

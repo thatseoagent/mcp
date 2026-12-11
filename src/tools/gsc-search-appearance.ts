@@ -43,10 +43,15 @@ export async function handler(args: InferSchema<typeof schema>, google: GoogleRe
     // appearance at all.
     lines.push("Search Console reports no search appearances for this property in this window.");
     lines.push("");
+    // It said this was "the normal state for a site without structured data" to
+    // a site whose breadcrumbs Google had detected: most markup never shows up
+    // here, so an empty list says nothing about whether a site has any.
     lines.push("This dimension only covers results that qualified for something beyond a plain");
     lines.push("link — rich results, FAQs, videos, and so on. Nothing here means no result of");
-    lines.push("this site's earned one, which is the normal state for a site without structured");
-    lines.push("data. seo_schema_detection says what a given page publishes.");
+    lines.push("this site's earned one in this window. It does not mean the site has no structured");
+    lines.push("data: breadcrumbs, Article and Organization markup are read by Google without");
+    lines.push("appearing as a search appearance. gsc_rich_results shows what Google detected on");
+    lines.push("the site's pages, and seo_schema_detection what a given page publishes.");
     return toolText(lines.join("\n"));
   }
 

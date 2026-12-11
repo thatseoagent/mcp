@@ -30,6 +30,9 @@ const PARTIAL_DATE = /^\d{4}(?:\d{2}(?:\d{2})?)?$/;
 const DEFAULT_LIVE_CHECKS = 20;
 const MAX_LIVE_CHECKS = 50;
 
+/** How many live checks run at once. All of them go to the one site being read. */
+const LIVE_CHECK_CONCURRENCY = 5;
+
 export const schema = {
   ...refreshable,
   url: z
@@ -382,9 +385,14 @@ async function renderPrefix(
     return lines;
   }
 
+  // A few at a time, not one after another: twenty URLs at up to ten seconds
+  // each ran past the client's patience at `live_checks: 20`, the default. Kept
+  // small, since every request goes to the same site.
   const outcomes: Array<{ candidate: Candidate; outcome: LiveOutcome }> = [];
-  for (const candidate of toCheck) {
-    outcomes.push({ candidate, outcome: await checkLive(candidate.url) });
+  for (let start = 0; start < toCheck.length; start += LIVE_CHECK_CONCURRENCY) {
+    const batch = toCheck.slice(start, start + LIVE_CHECK_CONCURRENCY);
+    const results = await Promise.all(batch.map((candidate) => checkLive(candidate.url)));
+    batch.forEach((candidate, index) => outcomes.push({ candidate, outcome: results[index] }));
   }
 
   const history = (c: Candidate): string =>

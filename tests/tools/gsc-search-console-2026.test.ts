@@ -226,6 +226,20 @@ describe("gsc_platform_performance", () => {
     expect(text).not.toMatch(/\bundefined\b|\bNaN\b/);
   });
 
+  it("prints numbered queries as Google sent them, and says why the text repeats", async () => {
+    const { google } = recording((query) =>
+      query.dimensions
+        ? [row(["16783: analytics seo team"], 0, 5, 17.2), row(["10083: analytics seo team"], 0, 1, 10)]
+        : [row([], 0, 6, 15)],
+    );
+
+    const text = textOf(await platformPerformance(args, google));
+
+    expect(text).toContain("16783: analytics seo team");
+    expect(text).toContain("10083: analytics seo team");
+    expect(text).toContain("numeric prefix (`12345: text`) that it does not document");
+  });
+
   it("says plainly when the account holds no profiles", async () => {
     const google = fakeGoogleReader({
       searchConsole: { listProperties: async () => FAKE_GSC_PROPERTIES.filter((p) => !isPlatformProperty(p.siteUrl)) },

@@ -93,7 +93,10 @@ export function flattenJsonLd(parsed: unknown, depth = 0): Record<string, unknow
   if (!isRecord(parsed)) return [];
 
   const nodes: Record<string, unknown>[] = [];
-  if (hasType(parsed)) nodes.push(parsed);
+  // A `ListItem` is a position in a list, not a thing the page describes: a
+  // four-step breadcrumb counted as four more schemas. Walked through, so the
+  // `item` a list points at (a Product in an ItemList) is still found.
+  if (hasType(parsed) && parsed["@type"] !== "ListItem") nodes.push(parsed);
 
   for (const [key, value] of Object.entries(parsed)) {
     if (!NODE_KEYS_TO_WALK.has(key)) continue;
@@ -124,7 +127,47 @@ export function declaredNodes(payloads: readonly unknown[]): Record<string, unkn
     if (typeof id === "string" && !isNodeReference(node)) described.add(id);
   }
 
-  return all.filter((n) => !(isNodeReference(n) && described.has(n["@id"] as string)));
+  const kept = all.filter((n) => !(isNodeReference(n) && described.has(n["@id"] as string)));
+  return mergeById(kept);
+}
+
+/**
+ * One node per `@id`, as JSON-LD reads it.
+ *
+ * Nodes sharing an `@id` are one thing described in several places: an article's
+ * inline `author` that restates the site's Person with a name and an image is
+ * not a second Person, and warning that it lacks `jobTitle` and `sameAs` — both
+ * on the full node — reported a fault the markup does not have. The fields are
+ * merged, the first description winning a conflict, at the position of the first.
+ * A node whose `@id` is unique is returned as-is, not copied.
+ */
+function mergeById(nodes: readonly Record<string, unknown>[]): Record<string, unknown>[] {
+  const groups = new Map<string, Record<string, unknown>[]>();
+  for (const node of nodes) {
+    const id = node["@id"];
+    if (typeof id === "string") groups.set(id, [...(groups.get(id) ?? []), node]);
+  }
+
+  const merged: Record<string, unknown>[] = [];
+  const done = new Set<string>();
+  for (const node of nodes) {
+    const id = node["@id"];
+    if (typeof id !== "string") {
+      merged.push(node);
+      continue;
+    }
+    if (done.has(id)) continue;
+    done.add(id);
+    const group = groups.get(id) ?? [node];
+    if (group.length === 1) {
+      merged.push(node);
+      continue;
+    }
+    // The fullest description first, so its fields win a conflict over a restatement's.
+    const ordered = [...group].sort((a, b) => Object.keys(b).length - Object.keys(a).length);
+    merged.push(Object.assign({}, ...[...ordered].reverse()));
+  }
+  return merged;
 }
 
 /** The first node declaring any of `types`, searching the whole payload. */

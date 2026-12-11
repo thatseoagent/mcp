@@ -839,8 +839,20 @@ export function scoreL4(
  * detail.
  */
 type ActionInput = {
-  checks: ReadonlyArray<{ name: string; passed: boolean; detail: string }>;
+  checks: ReadonlyArray<{ name: string; passed: boolean; detail: string; status?: string }>;
 };
+
+/**
+ * A check that failed, as opposed to one that did not answer.
+ *
+ * A check reported "not run" was turned into the report's first action anyway:
+ * "Get listed on crunchbase.com and trustpilot.com" beside a directory check that
+ * said it could not tell whether the site is listed. An action is owed only by
+ * a check that ran and failed.
+ */
+function failed(check: ActionInput["checks"][number]): boolean {
+  return !check.passed && check.status !== "not-evaluated" && check.status !== "not-applicable";
+}
 
 /**
  * What L4 needs to say beyond its checks.
@@ -861,7 +873,7 @@ export function buildTopActions(
   const actions: Array<{ priority: number; action: string }> = [];
 
   for (const c of l1.checks) {
-    if (c.passed) continue;
+    if (!failed(c)) continue;
     if (c.name.includes("Organization schema"))
       actions.push({ priority: 1, action: "Add Organization schema with name, url, and logo — this is the primary gate for AI entity resolution" });
     else if (c.name.includes("sameAs"))
@@ -877,7 +889,7 @@ export function buildTopActions(
   }
 
   for (const c of l4.checks) {
-    if (c.passed) continue;
+    if (!failed(c)) continue;
     if (c.name.includes("first 30%"))
       actions.push({ priority: 1, action: "Front-load a definition or key data point in your first paragraph — 44.2% of AI citations come from the first 30% of page text" });
     else if (c.name.includes("AI search crawlers allowed"))
@@ -899,9 +911,12 @@ export function buildTopActions(
       actions.push({ priority: 3, action: "Add a visible Q&A section using semantic HTML (details/summary or dl/dt/dd) — AI engines extract from the rendered DOM, not from @type" });
   }
 
+  // Only for a site classified as a kind of business. `generic` is every site
+  // the vertical detector could not place, personal blogs among them, and a
+  // newsroom is not advice a one-person blog can act on.
   for (const s of l2.signals) {
-    if (!s.found && s.name.includes("Press"))
-      actions.push({ priority: 4, action: "Create a /press or /newsroom page — earned media aggregated there feeds the AI training layer with authoritative brand signals" });
+    if (!s.found && s.name.includes("Press") && vertical !== "generic")
+      actions.push({ priority: 4, action: "If the brand has press coverage, collect it on a /press or /newsroom page — earned media aggregated there feeds the AI training layer with authoritative brand signals" });
   }
 
   // Deduplicate and sort

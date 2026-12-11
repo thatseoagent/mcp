@@ -953,7 +953,8 @@ describe("Article schema check accepts every Article subtype (#312)", () => {
     const partial = [{ "@type": "TechArticle", author: { "@id": "#founder" }, datePublished: "2026-01-01" }];
     const check = find(scoreStructuredData(partial, new Set(["TechArticle"]), "article"), LABEL);
     expect(check.passed).toBe(false);
-    expect(check.detail).toMatch(/missing author, datePublished or dateModified/);
+    // Only the field that is actually absent: author and datePublished are there.
+    expect(check.detail).toBe("Article schema found but missing dateModified");
   });
 
   it("reports no article schema at all differently from an incomplete one", () => {

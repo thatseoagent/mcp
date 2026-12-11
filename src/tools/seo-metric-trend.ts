@@ -36,7 +36,8 @@ export const metadata: ToolMetadata = {
     "Read a Site's history back: how its search clicks, impressions, position, " +
     "sessions, AI traffic and scores have moved across audit runs, or month by month. " +
     "Only shows what run_site_audit has recorded, so a Site with one run has no trend " +
-    "yet. Needs the database.",
+    "yet. Each point is one audit run; several runs in a day each get their own point. " +
+    "Needs the database.",
   annotations: {
     title: "Read a Site's metric history",
     readOnlyHint: true,
@@ -94,17 +95,43 @@ function renderMovement(movement: Movement): string[] {
   }
 
   lines.push("");
-  for (const point of points.slice(0, MAX_POINTS)) {
+  const shown = points.slice(0, MAX_POINTS);
+  for (const point of shown) {
     const value = point.value === null ? "not measured on this run" : String(point.value);
     const grade = point.grade ? ` (${point.grade})` : "";
     const window = point.windowDays === null ? "" : `, ${point.windowDays} days`;
-    lines.push(`  ${point.at.toISOString().slice(0, 10)} — ${value}${grade}${window}`);
+    // To the minute: several runs a day each get a point, and dated to the day
+    // they read as one run recorded several times.
+    lines.push(`  ${whenOf(point.at)} — ${value}${grade}${window}`);
   }
   if (points.length > MAX_POINTS) {
     lines.push(...withheld(points.length, MAX_POINTS, { noun: "earlier readings" }));
   }
+  if (repeats(shown)) {
+    lines.push("");
+    lines.push(
+      "Repeated values are separate audit runs whose reading did not move between them, not " +
+        "one run recorded twice.",
+    );
+  }
 
   return lines;
+}
+
+/** A point's moment to the minute, in UTC so it reads the same in any client. */
+function whenOf(at: Date): string {
+  return `${at.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+}
+
+/** Whether two neighbouring points hold the same answered value over the same window. */
+function repeats(points: Movement["points"]): boolean {
+  return points.some(
+    (point, index) =>
+      index > 0 &&
+      point.value !== null &&
+      point.value === points[index - 1].value &&
+      point.windowDays === points[index - 1].windowDays,
+  );
 }
 
 export async function handler({ domain, metric, months }: InferSchema<typeof schema>) {

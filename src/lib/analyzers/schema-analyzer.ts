@@ -57,7 +57,7 @@ export interface SchemaDetectionResult {
  * Returns Result type for explicit error handling.
  */
 import { identifyPage, ARTICLE_TYPES, PRODUCT_TYPES, type PageIdentity, type PageKind } from "./page-identity";
-import { declaredNodes } from "./json-ld-graph";
+import { declaredNodes, flattenJsonLd } from "./json-ld-graph";
 
 export async function detectSchemas(
   url: string
@@ -166,12 +166,26 @@ function detectJsonLd($: CheerioAPI): JsonLdSchema[] {
   // and Rank Math emit — and reading the wrapper instead recorded the whole page as
   // a single schema of type "Unknown" that failed validation.
   const contexts = inheritedContexts(payloads);
+  // A node described in two places comes back merged, as a new object the
+  // context map has never seen. Its context is the one its first description
+  // inherited, looked up by `@id`; without it every merged node warned
+  // "Missing @context field" under a `@graph` that declares one.
+  const contextById = new Map<string, unknown>();
+  for (const node of payloads.flatMap((payload) => flattenJsonLd(payload))) {
+    const id = node["@id"];
+    if (typeof id === "string" && !contextById.has(id)) contextById.set(id, contexts.get(node));
+  }
   for (const schema of declaredNodes(payloads)) {
+    const id = schema["@id"];
     schemas.push({
       format: "json-ld",
       type: extractSchemaType(schema) || "Unknown",
       raw: schema as JsonValue,
-      validation: validateSchema(schema, undefined, contexts.get(schema)),
+      validation: validateSchema(
+        schema,
+        undefined,
+        contexts.get(schema) ?? (typeof id === "string" ? contextById.get(id) : undefined),
+      ),
     });
   }
 

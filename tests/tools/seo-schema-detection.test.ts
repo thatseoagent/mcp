@@ -63,6 +63,31 @@ describe("seo_schema_detection", () => {
     expect(text).not.toContain("Missing @context");
   });
 
+  it("counts a node restated by @id once, and breadcrumb positions not at all", async () => {
+    // angelcruz.dev: a post's `author` restates the site's Person, and a four-step
+    // breadcrumb added four ListItems. Twelve schemas, and warnings about fields
+    // the full Person carries.
+    const text = await detect(
+      jsonLd(`{
+        "@context": "https://schema.org",
+        "@graph": [
+          { "@type": "Person", "@id": "https://example.com/#person", "name": "Jane", "jobTitle": "Writer", "sameAs": ["https://x.com/jane"] },
+          { "@type": "Article", "headline": "Post", "datePublished": "2026-01-01",
+            "author": { "@type": "Person", "@id": "https://example.com/#person", "name": "Jane", "image": "https://example.com/jane.png" } },
+          { "@type": "BreadcrumbList", "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://example.com/" },
+            { "@type": "ListItem", "position": 2, "name": "Post", "item": "https://example.com/post" }
+          ] }
+        ]
+      }`),
+    );
+
+    expect(text).toContain("Total schemas found: 3");
+    expect(text).not.toContain("Type: ListItem");
+    // The merged Person keeps the context its first description inherited.
+    expect(text).not.toContain("Missing @context");
+  });
+
   it("still warns when no @context is in force anywhere", async () => {
     const text = await detect(jsonLd(`{ "@graph": [ { "@type": "WebSite", "name": "Example", "url": "https://example.com/" } ] }`));
 

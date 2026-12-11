@@ -541,7 +541,61 @@ function apiBaseOf(spec: Spec, siteUrl: string): { base: string | null; reason: 
   return { base: absolute, reason: null };
 }
 
-function checkErrorShape(landing: Landing | null, reason: string | null, request: string): ApiSurfaceCheck {
+/**
+ * Where the error probe goes, once the API base is known.
+ *
+ * A base at the site's root is shared with the website, and a 404 there is the
+ * website's not-found page: a site whose API answers `/api/...` with
+ * `application/problem+json` lost 15 points for the HTML its blog serves at
+ * `/no-such-page`. So a root base is narrowed to the path prefix every operation
+ * in the spec shares. When they share none, there is no address that is
+ * unambiguously the API's, and the checks that read the probe say so rather than
+ * score the website's error page.
+ */
+function probeBaseOf(
+  spec: Spec,
+  found: { base: string | null; reason: string | null },
+): { base: string | null; reason: string | null; applies: boolean } {
+  if (!found.base) return { ...found, applies: true };
+  const base = new URL(found.base);
+  if (base.pathname.replace(/\/+$/, "") !== "") return { ...found, applies: true };
+
+  const prefix = sharedPrefix(spec.operations.map((operation) => operation.path));
+  if (prefix) return { base: `${base.origin}${prefix}`, reason: null, applies: true };
+  // Not applicable rather than not run: a retry asks the same root the same
+  // question, so "try again" would be advice that cannot help.
+  return {
+    base: null,
+    applies: false,
+    reason:
+      "The spec puts its API at the site's root and its paths share no prefix, so a missing path " +
+      "there is answered by the website, not the API, and its error page says nothing about the API's " +
+      "errors. Not scored either way.",
+  };
+}
+
+/** The leading path segments every path shares, e.g. `/api/v1`, or `""` when none. */
+function sharedPrefix(paths: readonly string[]): string {
+  if (paths.length === 0) return "";
+  const split = paths.map((path) => path.split("/").filter(Boolean));
+  const shared: string[] = [];
+  for (let index = 0; ; index++) {
+    const segment = split[0][index];
+    // A templated segment (`{id}`) is a value, not a place, and the last segment
+    // of a path is the resource itself.
+    if (!segment || segment.includes("{")) break;
+    if (!split.every((parts) => parts.length > index + 1 && parts[index] === segment)) break;
+    shared.push(segment);
+  }
+  return shared.length > 0 ? `/${shared.join("/")}` : "";
+}
+
+function checkErrorShape(
+  landing: Landing | null,
+  reason: string | null,
+  request: string,
+  applies = true,
+): ApiSurfaceCheck {
   const base: Base = {
     name: "Errors come back as parseable JSON",
     points: 15,
@@ -551,7 +605,7 @@ function checkErrorShape(landing: Landing | null, reason: string | null, request
     source: AGENT_HTTP_THRESHOLD,
   };
 
-  if (reason) return couldNotRun(base, reason);
+  if (reason) return applies ? couldNotRun(base, reason) : { ...base, status: "not-applicable", detail: reason };
   if (!landing) return couldNotRun(base, "there was no API base to probe");
   const errorProbe = landing.probe;
   if (!errorProbe.ok) {
@@ -617,7 +671,12 @@ function checkErrorShape(landing: Landing | null, reason: string | null, request
   };
 }
 
-function checkRateLimitHeaders(landing: Landing | null, reason: string | null, request: string): ApiSurfaceCheck {
+function checkRateLimitHeaders(
+  landing: Landing | null,
+  reason: string | null,
+  request: string,
+  applies = true,
+): ApiSurfaceCheck {
   const base: Base = {
     name: "API responses state the caller's remaining budget",
     points: 10,
@@ -627,7 +686,7 @@ function checkRateLimitHeaders(landing: Landing | null, reason: string | null, r
     source: AGENT_HTTP_THRESHOLD,
   };
 
-  if (reason) return couldNotRun(base, reason);
+  if (reason) return applies ? couldNotRun(base, reason) : { ...base, status: "not-applicable", detail: reason };
   if (!landing) return couldNotRun(base, "there was no API base to probe");
   const errorProbe = landing.probe;
   if (!errorProbe.ok) {
@@ -654,6 +713,13 @@ function checkRateLimitHeaders(landing: Landing | null, reason: string | null, r
       };
 }
 
+/** A GET of a file at a conventional address: a path ending in a file name, or under `/.well-known/`. */
+function servesDocument(operation: Operation): boolean {
+  if (operation.method !== "GET") return false;
+  // The last segment ends in an extension: `/robots.txt`, `/post/{slug}.md`.
+  return operation.path.startsWith("/.well-known/") || /\.[a-z0-9]+$/i.test(operation.path.split("/").pop() ?? "");
+}
+
 function checkVersioning(spec: Spec, base: Base): ApiSurfaceCheck {
   const servers = Array.isArray(spec.doc.servers) ? spec.doc.servers : [];
   const serverUrls = servers
@@ -676,6 +742,23 @@ function checkVersioning(spec: Spec, base: Base): ApiSurfaceCheck {
         /^(api[-_]?)?version$/i.test(parameter.name),
     ),
   );
+
+  // A spec that only describes files at fixed addresses — robots.txt, sitemaps,
+  // Markdown copies, `/.well-known/` documents — has nothing to version: those
+  // addresses are where crawlers and agents look, a `/v1/` in front of them
+  // would break that, and each format is set by its own standard. It lost 10
+  // points for a choice that would have been the mistake.
+  if (!versionedServer && !versionedPath && !versionParameter && spec.operations.length > 0 &&
+      spec.operations.every(servesDocument)) {
+    return {
+      ...base,
+      status: "not-applicable",
+      detail:
+        "Every operation in the spec reads a file at a fixed address (a file name, or a /.well-known/ " +
+        "location), whose format its own standard defines. Versioning those addresses would move them " +
+        "from where crawlers and agents look. Not scored either way.",
+    };
+  }
 
   if (versionedServer || versionedPath || versionParameter) {
     const where = versionedServer
@@ -846,9 +929,9 @@ export async function auditAgentApiSurface(url: string): Promise<Result<AgentApi
     const origin = new URL(landing.finalUrl).origin;
     const { spec, unparsed, tried } = await findSpec(landing);
 
-    const { base: apiBase, reason: baseReason } = spec
-      ? apiBaseOf(spec, landing.finalUrl)
-      : { base: null, reason: null };
+    const { base: apiBase, reason: baseReason, applies } = spec
+      ? probeBaseOf(spec, apiBaseOf(spec, landing.finalUrl))
+      : { base: null, reason: null, applies: true };
 
     // Both probes are landed rather than fetched once, for the reason the HTTP
     // tier learned the hard way: a locale guard answers `/x` with a 308 to
@@ -902,7 +985,7 @@ export async function auditAgentApiSurface(url: string): Promise<Result<AgentApi
         spec,
         unparsed,
         tried,
-        () => checkErrorShape(errorLanding, baseReason, errorRequest),
+        () => checkErrorShape(errorLanding, baseReason, errorRequest, applies),
       ),
 
       specCheck(
@@ -915,7 +998,7 @@ export async function auditAgentApiSurface(url: string): Promise<Result<AgentApi
         spec,
         unparsed,
         tried,
-        () => checkRateLimitHeaders(errorLanding, baseReason, errorRequest),
+        () => checkRateLimitHeaders(errorLanding, baseReason, errorRequest, applies),
       ),
 
       checkGraphql(graphql),

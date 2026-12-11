@@ -242,10 +242,12 @@ describe("gsc_device_gap and gsc_country_opportunity", () => {
 });
 
 describe("gsc_search_appearance and gsc_serp_features_gap", () => {
-  it("explains that no appearances is the normal state", async () => {
+  it("does not read no appearances as no structured data", async () => {
+    // Said to a site whose breadcrumbs Google had detected.
     const text = textOf(await searchAppearance(window, readerWith({ searchAppearance: [] })));
 
-    expect(text).toContain("normal state for a site without structured");
+    expect(text).toContain("It does not mean the site has no structured");
+    expect(text).not.toContain("normal state for a site without structured");
   });
 
   it("says appearances overlap and do not add up to the property total", async () => {
@@ -278,9 +280,16 @@ describe("gsc_search_appearance and gsc_serp_features_gap", () => {
 
     const text = textOf(await serpGap(window, google));
 
-    expect(text).toContain("=== NOT APPEARING IN (1) ===");
-    expect(text).toContain("FAQ rich results — would need");
+    expect(text).toContain("=== NOT APPEARING IN (0) ===");
     expect(text).not.toContain("Videos — would need");
+  });
+
+  it("does not suggest FAQ markup, whose rich result Google retired for most sites", async () => {
+    const google = readerWith({ searchAppearance: [], "": [row([], 10, 1000, 8)] });
+
+    const text = textOf(await serpGap(window, google));
+
+    expect(text).not.toContain("FAQ");
   });
 
   it("never reports breadcrumbs as missing, since Search Analytics does not report them", async () => {

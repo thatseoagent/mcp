@@ -9,7 +9,7 @@
  */
 import { describe, it, expect } from "vitest";
 
-import { flattenJsonLd, findJsonLdNode, findNodeInAll, findNodeWith, findPageAuthor } from "@/lib/analyzers/json-ld-graph";
+import { declaredNodes, flattenJsonLd, findJsonLdNode, findNodeInAll, findNodeWith, findPageAuthor } from "@/lib/analyzers/json-ld-graph";
 
 const types = (nodes: Record<string, unknown>[]) => nodes.map((n) => n["@type"]);
 
@@ -51,12 +51,16 @@ describe("flattenJsonLd", () => {
     expect(types(flattenJsonLd(payload))).toEqual(["BlogPosting", "Person"]);
   });
 
-  it("walks an itemListElement", () => {
+  it("walks an itemListElement without counting each position as a node", () => {
     const payload = {
-      "@type": "BreadcrumbList",
-      itemListElement: [{ "@type": "ListItem", position: 1 }, { "@type": "ListItem", position: 2 }],
+      "@type": "ItemList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, item: { "@type": "Product", name: "A" } },
+        { "@type": "ListItem", position: 2 },
+      ],
     };
-    expect(types(flattenJsonLd(payload))).toEqual(["BreadcrumbList", "ListItem", "ListItem"]);
+    // The Product a position points at is found; the positions are not schemas.
+    expect(types(flattenJsonLd(payload))).toEqual(["ItemList", "Product"]);
   });
 
   it("keeps an array @type", () => {
@@ -82,6 +86,34 @@ describe("flattenJsonLd", () => {
     const org = { "@type": "Organization", sameAs: ["https://linkedin.com/x"] };
     const [found] = flattenJsonLd({ "@graph": [org] });
     expect(found).toBe(org);
+  });
+});
+
+describe("declaredNodes — one node per @id", () => {
+  it("reads an inline restatement of a declared node as that node, not a second one", () => {
+    // angelcruz.dev: the article's `author` repeats the site's Person with a name
+    // and an image, and was warned about for lacking `jobTitle` and `sameAs`.
+    const site = {
+      "@graph": [
+        { "@type": "Person", "@id": "#person", name: "Angel", jobTitle: "Developer", sameAs: ["https://x.com/a"] },
+      ],
+    };
+    const post = {
+      "@graph": [
+        {
+          "@type": "TechArticle",
+          headline: "Post",
+          author: { "@type": "Person", "@id": "#person", name: "Angel", image: "a.png" },
+        },
+      ],
+    };
+
+    const nodes = declaredNodes([site, post]);
+    const people = nodes.filter((node) => node["@type"] === "Person");
+
+    expect(types(nodes)).toEqual(["Person", "TechArticle"]);
+    expect(people).toHaveLength(1);
+    expect(people[0]).toMatchObject({ jobTitle: "Developer", sameAs: ["https://x.com/a"], image: "a.png" });
   });
 });
 

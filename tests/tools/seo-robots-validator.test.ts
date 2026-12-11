@@ -66,6 +66,9 @@ describe("seo_robots_validator", () => {
     expect(text).toContain("not an access rule");
     // It is a directive the policy defines, not a typo.
     expect(text).not.toContain("Unknown directive: content-signal");
+    // The site has said ai-train=no: it is not told its content is up for training.
+    expect(text).toContain("Training is declined with Content-Signal: ai-train=no");
+    expect(text).not.toContain("so the content is available for model training");
   });
 
   it("says nothing about Content-Signal when the file states none", async () => {

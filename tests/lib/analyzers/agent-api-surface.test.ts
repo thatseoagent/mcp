@@ -217,6 +217,85 @@ describe("rule 6 — same-site is eTLD+1", () => {
   });
 });
 
+describe("versioning a spec of files at fixed addresses", () => {
+  const operation = { get: { operationId: "op", responses: { "200": { description: "OK" } } } };
+
+  it("does not charge for an unversioned path a crawler has to find where it is", async () => {
+    serve({
+      [PAGE]: page,
+      "https://example.com/openapi.json": spec({
+        servers: [{ url: "https://example.com" }],
+        paths: { "/robots.txt": operation, "/post/{slug}.md": operation, "/.well-known/api-catalog": operation },
+      }),
+    });
+
+    const versioning = check(await read(), /declares a version/);
+
+    expect(versioning.status).toBe("not-applicable");
+  });
+
+  it("still asks a JSON API for a version", async () => {
+    serve({
+      [PAGE]: page,
+      "https://example.com/openapi.json": spec({
+        servers: [{ url: "https://example.com" }],
+        paths: { "/robots.txt": operation, "/api/posts": operation },
+      }),
+    });
+
+    const versioning = check(await read(), /declares a version/);
+
+    expect(versioning.status).toBeUndefined();
+    expect(versioning.passed).toBe(false);
+  });
+});
+
+describe("an API that shares the website's root", () => {
+  const operation = { get: { operationId: "op", responses: { "200": { description: "OK" } } } };
+
+  it("probes under the prefix its paths share, not the website's not-found page", async () => {
+    const mock = serve({
+      [PAGE]: page,
+      "https://example.com/openapi.json": spec({
+        servers: [{ url: "https://example.com" }],
+        paths: { "/api/posts": operation, "/api/posts/{slug}": operation },
+      }),
+      [`https://example.com/api${PROBE_PATH}`]: {
+        status: 404,
+        headers: { "content-type": "application/problem+json" },
+        body: JSON.stringify({ type: "about:blank", title: "Not Found", detail: "No such path." }),
+      },
+    });
+
+    const result = await read();
+
+    expect(askedFor(mock)).toContain(`https://example.com/api${PROBE_PATH}`);
+    expect(askedFor(mock)).not.toContain(`https://example.com${PROBE_PATH}`);
+    expect(check(result, /Errors come back as parseable JSON/).passed).toBe(true);
+  });
+
+  it("does not score the website's error page when the paths share no prefix", async () => {
+    // A root-level `/llms.txt` and `/robots.txt` share no prefix, and a missing
+    // path at the root is the blog's HTML 404, not an API error.
+    const mock = serve({
+      [PAGE]: page,
+      "https://example.com/openapi.json": spec({
+        servers: [{ url: "https://example.com" }],
+        paths: { "/llms.txt": operation, "/robots.txt": operation },
+      }),
+    });
+
+    const result = await read();
+    const errors = check(result, /Errors come back as parseable JSON/);
+
+    expect(askedFor(mock)).not.toContain(`https://example.com${PROBE_PATH}`);
+    // Not applicable rather than not run: a retry would ask the same root again.
+    expect(errors.status).toBe("not-applicable");
+    expect(errors.detail).toContain("answered by the website, not the API");
+    expect(errors.detail).not.toContain("try again");
+  });
+});
+
 describe("rule 7 — read-only and unauthenticated", () => {
   it("asks for everything with a plain GET and no credentials", async () => {
     const mock = serve({ [PAGE]: page, "https://example.com/openapi.json": spec() });

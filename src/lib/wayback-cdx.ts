@@ -180,10 +180,15 @@ export function readPrefix(
       limit: String(URL_LIMIT),
       ...windowParams(window),
     };
-    const live = await query({ ...common, filter: ["statuscode:200", "mimetype:text/html"] });
-    // A regular expression over the whole field: 404 or 410. `40[40]` read as
-    // 400 or 404, so every 410 Gone was missed and every 400 counted.
-    const gone = await query({ ...common, filter: ["statuscode:(404|410)"] });
+    // Both at once. The archive took 16 to 54 seconds per query over one
+    // personal site, and asked one after the other the two alone outlasted a
+    // client's patience before a single live check had run.
+    const [live, gone] = await Promise.all([
+      query({ ...common, filter: ["statuscode:200", "mimetype:text/html"] }),
+      // A regular expression over the whole field: 404 or 410. `40[40]` read as
+      // 400 or 404, so every 410 Gone was missed and every 400 counted.
+      query({ ...common, filter: ["statuscode:(404|410)"] }),
+    ]);
     return {
       live,
       gone,

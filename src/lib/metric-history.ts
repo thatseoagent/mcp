@@ -175,6 +175,8 @@ export interface Movement {
   points: Array<{ at: Date; value: number | null; grade: string | null; windowDays: number | null }>;
   latest: number | null;
   previous: number | null;
+  /** When `previous` was taken, so a reader can see which run it was compared with. */
+  previousAt: Date | null;
   /** The window `latest` covers, `null` for a score. */
   windowDays: number | null;
   /** `null` when there is nothing to compare against, or one side is unanswered. */
@@ -209,9 +211,9 @@ export function movementOf(siteId: string, metric: string, since?: Date): Moveme
   const newest = answered[0];
   const latest = newest?.value ?? null;
   const windowDays = newest?.windowDays ?? null;
-  const previous = newest
-    ? (answered.slice(1).find((point) => point.windowDays === windowDays)?.value ?? null)
-    : null;
+  const before = newest ? answered.slice(1).find((point) => point.windowDays === windowDays) : undefined;
+  const previous = before?.value ?? null;
+  const previousAt = before?.at ?? null;
 
   const change = latest !== null && previous !== null ? latest - previous : null;
   const improved =
@@ -221,7 +223,7 @@ export function movementOf(siteId: string, metric: string, since?: Date): Moveme
         ? change > 0
         : change < 0;
 
-  return { metric: definition, points, latest, previous, windowDays, change, improved };
+  return { metric: definition, points, latest, previous, previousAt, windowDays, change, improved };
 }
 
 /** `YYYY-MM` for an instant, in UTC. See `schema.ts` on why a month is text. */

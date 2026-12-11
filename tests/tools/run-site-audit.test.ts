@@ -5,7 +5,9 @@ import { fakeGoogleReader } from "@/lib/google/fake-reader";
 import { findSite, listSites } from "@/lib/sites";
 import { readSeries, readMonths } from "@/lib/metric-history";
 import { listRefreshes } from "@/lib/site-refresh";
-import { resetPersistence } from "@/lib/db/runtime";
+import { database, resetPersistence } from "@/lib/db/runtime";
+import { siteMetricHistory } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 import { DB_PATH_VARIABLE } from "@/lib/db/database";
 import { MissingConfigError } from "@/lib/required-config";
 import { useTempDatabase } from "@tests/helpers/temp-database";
@@ -136,7 +138,27 @@ describe("run_site_audit with Property Access", () => {
     });
     const second = textOf(await audit({}, google));
 
-    expect(second).toContain("Search clicks: 410 (-84.00, worse)");
+    // With the value and the moment it was compared with, so the line can be
+    // checked against the run it came from.
+    expect(second).toMatch(/Search clicks: 410 \(-84\.00 vs 494 on \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC, worse\)/);
+  });
+
+  it("names a metric measured for the first time instead of calling it flat", async () => {
+    temp = useTempDatabase();
+    servePublicSurface();
+    await audit();
+    const site = findSite("example.com")!;
+    // An earlier run that read Search Console but not the home page's scores.
+    for (const metric of ["geo.score", "eeat.score", "security.score"]) {
+      for (const row of readSeries(site.id, metric)) {
+        database()!.delete(siteMetricHistory).where(eq(siteMetricHistory.id, row.id)).run();
+      }
+    }
+
+    const text = textOf(await audit());
+
+    expect(text).toContain("First reading over this window, nothing to compare yet: Security header score");
+    expect(text).not.toContain("Security header score: ");
   });
 
   it("records an unanswered section as unmeasured rather than as zero", async () => {
@@ -331,6 +353,36 @@ describe("seo_metric_trend", () => {
     expect(text).toContain("=== Search clicks (gsc.clicks) ===");
     expect(text).toContain("Latest: 200");
     expect(text).toContain("worse");
+  });
+
+  it("dates each run to the minute and says a repeated value is not a duplicate", async () => {
+    // Read as one run recorded three times: three audits on one day, same value,
+    // each dated only to the day.
+    temp = useTempDatabase();
+    servePublicSurface();
+    await audit();
+    await audit();
+
+    const text = textOf(await trend({ metric: "gsc.clicks" }));
+
+    expect(text).toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC — 494/);
+    expect(text).toContain("Repeated values are separate audit runs");
+  });
+
+  it("does not explain repeats when the value moved", async () => {
+    temp = useTempDatabase();
+    servePublicSurface();
+    await audit();
+    await audit(
+      {},
+      fakeGoogleReader({
+        searchConsole: {
+          searchAnalytics: async () => [{ clicks: 200, impressions: 400, ctr: 0.5, position: 2 }],
+        },
+      }),
+    );
+
+    expect(textOf(await trend({ metric: "gsc.clicks" }))).not.toContain("Repeated values");
   });
 
   it("reads a falling average position as an improvement", async () => {

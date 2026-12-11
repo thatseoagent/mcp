@@ -335,13 +335,21 @@ export function scoreStructuredData(schemas: readonly unknown[], schemaTypes: Se
     const complete = findNodeWith(schemas, ARTICLE_TYPES, (n) => !!(n.author && n.datePublished && n.dateModified));
     const articleSchema = complete ?? findNodeInAll(schemas, ARTICLE_TYPES);
     const hasArticleComplete = !!complete;
+    // The fields this node actually lacks, by name: "missing author,
+    // datePublished or dateModified" sent a reader with author and
+    // datePublished in place looking for faults the markup does not have.
+    const missing = articleSchema
+      ? (["author", "datePublished", "dateModified"] as const).filter((field) => !articleSchema[field])
+      : [];
     checks.push({
       passed: hasArticleComplete,
       label: LABEL.articleSchema, source: CITABILITY_HEURISTIC,
       points: 7,
-      detail: articleSchema
-        ? "Article schema found but missing author, datePublished or dateModified"
-        : "No Article schema found",
+      detail: hasArticleComplete
+        ? "Article schema found with author, datePublished and dateModified"
+        : articleSchema
+          ? `Article schema found but missing ${missing.join(", ")}`
+          : "No Article schema found",
     });
   }
 

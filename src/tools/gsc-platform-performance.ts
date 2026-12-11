@@ -46,6 +46,9 @@ const FAILURE_CONTEXT = "read your social profiles' performance in Google Search
 
 const TOP_QUERIES = 10;
 
+/** A query Google returned as `<number>: <text>`. */
+const NUMBERED_QUERY = /^\d+: /;
+
 /** The profiles to read: the one named, or all of them. */
 function chosen(platforms: readonly GscProperty[], profile: string | undefined): readonly GscProperty[] {
   if (!profile) return platforms;
@@ -123,6 +126,16 @@ export async function handler(
       for (const row of top) {
         lines.push(
           `    ${keyOf(row)} — ${row.clicks} / ${row.impressions} / ${ctrText(metricsOf([row]))} / ${positionText(row)}`,
+        );
+      }
+      // Google returns some profile queries as `10083: analytics seo team`, and
+      // the same text under two numbers. It does not document the prefix, so the
+      // rows are printed as Google sent them, and said so, rather than stripped
+      // and summed on a guess about what the number means.
+      if (top.some((row) => NUMBERED_QUERY.test(keyOf(row)))) {
+        lines.push(
+          "  Some queries come back from Google with a numeric prefix (`12345: text`) that it does not " +
+            "document, so the same words can appear on more than one row. They are shown as Google sent them.",
         );
       }
     }

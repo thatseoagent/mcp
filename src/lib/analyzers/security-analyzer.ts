@@ -304,8 +304,8 @@ function checkCSP(value: string | null): SecurityCheck {
   // Unsafe directives are a penalty, not a missing award: a policy that permits
   // inline script is worse than one that omits the directive, so it can drop
   // below the base. Floored at zero, never above the ceiling.
-  const penalty =
-    (value.includes("'unsafe-inline'") ? 5 : 0) + (value.includes("'unsafe-eval'") ? 5 : 0);
+  const unsafe = ["'unsafe-inline'", "'unsafe-eval'"].filter((source) => value.includes(source));
+  const penalty = unsafe.length * 5;
   const score = Math.max(0, awarded - penalty);
 
   return {
@@ -314,10 +314,9 @@ function checkCSP(value: string | null): SecurityCheck {
     value,
     score,
     maxScore: earnedMax,
-    recommendation:
-      value.includes("'unsafe-inline'") || value.includes("'unsafe-eval'")
-        ? "Remove 'unsafe-inline' and 'unsafe-eval' from CSP"
-        : "CSP configured",
+    // Only the sources the policy actually allows. It asked to remove
+    // 'unsafe-eval' from a policy whose only unsafe source was 'unsafe-inline'.
+    recommendation: unsafe.length > 0 ? `Remove ${unsafe.join(" and ")} from CSP` : "CSP configured",
   };
 }
 
@@ -467,6 +466,8 @@ function checkPermissionsPolicy(value: string | null): SecurityCheck {
     })),
   ];
   const { score, max: earnedMax } = tally(awards);
+  // Named, so the missing points say which features to add.
+  const open = restrictedFeatures.filter((feature) => !value.includes(`${feature}=()`));
 
   return {
     header: "Permissions-Policy",
@@ -475,42 +476,44 @@ function checkPermissionsPolicy(value: string | null): SecurityCheck {
     score,
     maxScore: earnedMax,
     recommendation:
-      score === maxScore
+      open.length === 0
         ? "Permissions-Policy configured"
-        : "Restrict more features in Permissions-Policy",
+        : `Restrict ${open.map((feature) => `${feature}=()`).join(", ")} in Permissions-Policy, unless the site uses ${open.length === 1 ? "it" : "them"}`,
   };
 }
 
 /**
- * Check X-XSS-Protection header (deprecated but still checked).
+ * Check X-XSS-Protection header. Reported, never scored.
+ *
+ * It was worth 5 points, so a site lost them for leaving out a header the same
+ * check called deprecated: current browsers ignore it, CSP is the protection,
+ * and OWASP advises sending `0` or nothing because the old filter could be
+ * abused. Out of both sides of the score (`maxScore` 0), with advice only where
+ * a value is set to something other than `0`.
  */
 function checkXXssProtection(value: string | null): SecurityCheck {
-  const maxScore = 5; // Lower score as it's deprecated
+  // `not-applicable` so it prints as n/a rather than "Missing (0/0)", which read
+  // as a header the site lacks.
+  const base = { header: "X-XSS-Protection", score: 0, maxScore: 0, status: "not-applicable" as const };
 
   if (!value) {
     return {
-      header: "X-XSS-Protection",
+      ...base,
       present: false,
       value: null,
-      score: 0,
-      maxScore,
       recommendation:
-        "X-XSS-Protection is deprecated. Use CSP instead for XSS protection.",
+        "Not needed: X-XSS-Protection is deprecated and ignored by current browsers, and CSP is the protection. Not scored.",
     };
   }
 
-  // Prefer "0" (disabled) or "1; mode=block"
-  const score =
-    value === "0" || value === "1; mode=block" ? maxScore : maxScore / 2;
-
   return {
-    header: "X-XSS-Protection",
+    ...base,
     present: true,
     value,
-    score,
-    maxScore,
     recommendation:
-      "X-XSS-Protection is deprecated. Modern browsers use CSP instead.",
+      value.trim() === "0"
+        ? "X-XSS-Protection: 0 disables the legacy filter, which is the advised value. Not scored."
+        : "X-XSS-Protection is deprecated; send 0 or remove it, since the legacy filter it enables could be abused. Not scored.",
   };
 }
 

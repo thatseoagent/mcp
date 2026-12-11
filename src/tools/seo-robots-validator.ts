@@ -180,9 +180,24 @@ export default defineCachedTool(FAILURE_CONTEXT, { toolName: "seo_robots_validat
     lines.push("  the site cannot be cited there. If the aim was to opt out of training, block the");
     lines.push("  training crawlers instead and allow these.");
   }
+  // A site that already said `ai-train=no` has made its choice; telling it the
+  // content "is available for model training" and handing it a block list read
+  // as if it had said nothing. It is told what the signal does and does not do,
+  // and the block list is offered as the stricter option, not as a gap.
+  const declinesTraining = data.usagePreferences.some(
+    ({ userAgent, preferences }) => userAgent === "*" && preferences["ai-train"] === "no",
+  );
   if (!data.aiCrawlers.some((c) => c.purpose === "training" && c.blocked)) {
-    lines.push("- No training crawler is blocked, so the content is available for model training.");
-    lines.push("  To opt out of training without leaving AI search, add these directives:");
+    if (declinesTraining) {
+      lines.push("- Training is declined with Content-Signal: ai-train=no, and no training crawler is");
+      lines.push("  blocked. That is a complete statement of the preference for the crawlers that honour");
+      lines.push("  it. Only if you also want it in robots.txt rules, add the lines below: GPTBot,");
+      lines.push("  ClaudeBot and CCBot are training crawlers; Google-Extended and Applebot-Extended are");
+      lines.push("  control tokens, Google's and Apple's own training opt-out, which crawl nothing:");
+    } else {
+      lines.push("- No training crawler is blocked, so the content is available for model training.");
+      lines.push("  To opt out of training without leaving AI search, add these directives:");
+    }
     lines.push(...AI_BLOCK_EXAMPLE);
   }
   if (data.sitemaps.length === 0) {

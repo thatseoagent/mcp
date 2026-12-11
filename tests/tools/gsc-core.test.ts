@@ -8,6 +8,7 @@ import { handler as healthCheck } from "@/tools/gsc-sites-health-check";
 import { fakeGoogleReader } from "@/lib/google/fake-reader";
 import { LAG_DAYS, daysAgo } from "@/lib/google/gsc-dates";
 import { UpstreamApiError } from "@/lib/upstream-api-error";
+import { InvalidInputError } from "@/lib/invalid-input-error";
 import { resetPersistence } from "@/lib/db/runtime";
 import { resetAllSingleFlightCaches } from "@/lib/single-flight";
 
@@ -197,6 +198,31 @@ describe("gsc_inspect_url", () => {
 
     expect(inspections).toBe(1);
   });
+
+  it("refuses a URL outside the property it names, without spending an inspection", async () => {
+    // Google answers this with a 403 reading "You do not own this site", which
+    // sent an Operator who owns it off to re-run the login.
+    let inspections = 0;
+    const google = fakeGoogleReader({
+      searchConsole: {
+        listProperties: async () => [{ siteUrl: "https://www.example.com/", permissionLevel: "siteOwner" }],
+        inspectUrl: async () => {
+          inspections++;
+          return { inspectionResult: {} };
+        },
+      },
+    });
+
+    const failure = await inspectUrl(
+      { ...args, url: "https://example.com/pricing?a=1", siteUrl: "https://www.example.com/" },
+      google,
+    ).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(InvalidInputError);
+    expect((failure as Error).message).toContain("is not inside the property https://www.example.com/");
+    expect((failure as Error).message).toContain("Inspect https://www.example.com/pricing?a=1 instead");
+    expect(inspections).toBe(0);
+  });
 });
 
 describe("gsc_bulk_url_inspection", () => {
@@ -292,6 +318,26 @@ describe("gsc_bulk_url_inspection", () => {
     expect(inspections).toBe(MAX_URLS);
     expect(text).toContain(`Only the first ${MAX_URLS} were inspected`);
     expect(text).toContain("left rather than spent");
+  });
+
+  it("lists a URL outside the property as not inspected, with the reason", async () => {
+    const asked: string[] = [];
+    const google = fakeGoogleReader({
+      searchConsole: {
+        inspectUrl: async (_siteUrl: string, url: string) => {
+          asked.push(url);
+          return { inspectionResult: { indexStatusResult: { verdict: "PASS" } } };
+        },
+      },
+    });
+
+    const text = textOf(
+      await bulkInspect(args(["https://example.com/a", "https://other.org/b"]), google),
+    );
+
+    expect(asked).toEqual(["https://example.com/a"]);
+    expect(text).toContain("Could not be inspected on this run: 1");
+    expect(text).toContain("https://other.org/b is not inside the property sc-domain:example.com");
   });
 
   it("treats an empty list as nothing to do, not as an error", async () => {

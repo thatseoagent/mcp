@@ -11,7 +11,7 @@ export const metadata: ToolMetadata = {
   name: "gsc_serp_features_gap",
   description:
     "Compare what the site earns from plain results against what it earns from enhanced " +
-    "ones — rich results, videos, FAQs — and say which enhancements it is not appearing " +
+    "ones — rich results, videos, review and product snippets — and say which enhancements it is not appearing " +
     "in at all. Answers 'what is on the results page that we are not part of'. Needs " +
     "the Google login.",
   annotations: {
@@ -43,9 +43,12 @@ const FAILURE_CONTEXT = "compare this site's search appearances";
  * listed and are not one — they are a rich result URL Inspection detects, so
  * every site read as missing them, including sites gsc_rich_results found them
  * on. The sitelinks search box was listed too, and Google has retired it.
+ *
+ * FAQ rich results are gone for the same reason (`RETIRED_TYPES`): Google shows
+ * them only to authoritative government and health sites, so "would need
+ * FAQPage structured data" pointed every other site at markup that earns nothing.
  */
 const WORTH_MENTIONING: Array<{ name: string; token: string; needs: string }> = [
-  { name: "FAQ rich results", token: "faq", needs: "FAQPage structured data, on a page that genuinely answers questions" },
   { name: "Videos", token: "video", needs: "a video on the page, with VideoObject markup describing it" },
   { name: "Review snippet", token: "review", needs: "Review or AggregateRating markup backed by real reviews" },
   { name: "Product snippets", token: "product", needs: "Product markup with price and availability" },

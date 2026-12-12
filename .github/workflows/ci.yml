@@ -14,45 +14,57 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# `pnpm/setup` installs pnpm (from `packageManager` in package.json), the Node
+# runtime and the dependencies in one step, so there is no `setup-node` and no
+# separate install. `require-lockfile` makes that install `--frozen-lockfile`.
+#
+# The suites run on Node 24, `engines.node` and the oldest version the server
+# supports, and on Node 26, the newest LTS, so CI proves both the floor and the
+# line users move to. `better-sqlite3` is native, which is where they differ.
+# Typecheck and lint do not depend on the runtime and run once.
+
 jobs:
   typecheck:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/setup@v3
         with:
-          # `engines.node`, and the version `better-sqlite3` prebuilds resolve
-          # against. pnpm comes from `packageManager` in package.json.
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          runtime: node@24
+          cache: true
+          require-lockfile: true
       - run: pnpm typecheck
       - run: pnpm lint
 
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [24, 26]
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/setup@v3
         with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          runtime: node@${{ matrix.node }}
+          cache: true
+          require-lockfile: true
       # With coverage: the thresholds in `vitest.config.mts` catch a module
       # landing with no test, which is invisible to a green suite.
       - run: pnpm test:coverage
 
   e2e:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [24, 26]
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/setup@v3
         with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          runtime: node@${{ matrix.node }}
+          cache: true
+          require-lockfile: true
       # Builds first, and asserts against the artifact rather than the source.
       - run: pnpm test:e2e

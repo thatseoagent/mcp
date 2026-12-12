@@ -14,3 +14,9 @@
 allowBuilds:
   better-sqlite3: true
   esbuild: false
+
+# `vite` arrives only through vitest, which accepts any 8.x, so `pnpm update`
+# leaves it where it was resolved. Versions up to 8.2.3 carry the dev-server and
+# launch-editor advisories Dependabot reports; this keeps it past them.
+overrides:
+  vite: ^8.2.4
